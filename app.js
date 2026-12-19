@@ -1,0 +1,658 @@
+/* براجرافات أولى إعدادي — تطبيق */
+(function () {
+  "use strict";
+
+  var D = window.P1;
+  var STORE_KEY = "p1p.v1";
+
+  var VIDEOS = {
+    p01: { src: "p01.mp4", poster: "p01-poster.jpg" }
+  };
+
+  var S = {
+    view: "home",
+    topicId: null,
+    step: 1,
+    openHint: null,
+    used: {},
+    tray: [],
+    built: [],
+    checked: false,
+    showAr: false,
+    speaking: false,
+    q: "",
+    unit: "all",
+    writing: {},
+    done: {},
+    builds: {},
+    steps: {}
+  };
+
+  /* ---------- تخزين ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      S.writing = o.writing || {};
+      S.done = o.done || {};
+      S.builds = o.builds || {};
+      S.steps = o.steps || {};
+    } catch (e) {}
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ writing: S.writing, done: S.done, builds: S.builds, steps: S.steps }));
+    } catch (e) {}
+  }
+
+  /* ---------- أدوات ---------- */
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function words(t) {
+    t = (t || "").trim();
+    return t ? t.split(/\s+/).filter(Boolean).length : 0;
+  }
+  function topic() {
+    for (var i = 0; i < D.topics.length; i++) if (D.topics[i].id === S.topicId) return D.topics[i];
+    return null;
+  }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function modelWords(t) { return words(t.model.replace(/\n/g, " ")); }
+  function arNum(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
+
+  function connectorsFound(text) {
+    var t = " " + text.toLowerCase() + " ";
+    return D.connectors.filter(function (c) {
+      if (c.indexOf(" ") > -1) return t.indexOf(" " + c) > -1;
+      return new RegExp("[^a-z]" + c + "[^a-z]").test(t);
+    });
+  }
+  function hintsFound(tp, text) {
+    var t = (text || "").toLowerCase();
+    return tp.hints.filter(function (h) { return t.indexOf(h.k.toLowerCase()) > -1; });
+  }
+
+  /* ---------- صوت ---------- */
+  function speak(text) {
+    if (!("speechSynthesis" in window)) { alert("جهازك مش بيدعم القراءة الصوتية."); return; }
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text.replace(/\n/g, " "));
+    u.lang = "en-US";
+    u.rate = 0.9;
+    u.pitch = 1;
+    S.speaking = true;
+    render();
+    u.onend = function () { S.speaking = false; render(); };
+    u.onerror = function () { S.speaking = false; render(); };
+    window.speechSynthesis.speak(u);
+  }
+
+  /* ---------- الرئيسية ---------- */
+  function visibleTopics() {
+    var q = S.q.trim().toLowerCase();
+    return D.topics.filter(function (t) {
+      if (S.unit !== "all" && t.unit !== S.unit) return false;
+      if (!q) return true;
+      return (t.ar + " " + t.en + " " + t.hints.map(function (h) { return h.h; }).join(" ")).toLowerCase().indexOf(q) > -1;
+    });
+  }
+
+  function topicCard(t) {
+    var isDone = !!S.done[t.id];
+    var label = t.kind === "email" ? "إيميل" : (t.kind === "bio" ? "سيرة / منشور" : "براجراف");
+    return '<button class="tcard' + (isDone ? " done" : "") + '" data-act="open" data-id="' + t.id + '">' +
+      '<span class="no">' + (isDone ? "✓" : arNum(t.n)) + "</span>" +
+      '<span class="tx"><span class="ar">' + esc(t.ar) + "</span>" +
+      '<span class="en">' + esc(t.en) + "</span>" +
+      '<span class="meta">' + label + " · " + arNum(t.hints.length) + " أفكار</span></span>" +
+      '<span class="arrow">‹</span></button>';
+  }
+
+  function renderList() {
+    var el = document.getElementById("tlist");
+    if (!el) return;
+    var list = visibleTopics();
+    el.innerHTML = list.length ? list.map(topicCard).join("") : '<div class="empty">مفيش براجراف بالاسم ده. جرب كلمة تانية.</div>';
+  }
+
+  function renderHome() {
+    var total = D.topics.length;
+    var doneCount = Object.keys(S.done).length;
+    var html = "";
+
+    html += '<div class="topbar"><div class="topbar-row">' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div>' +
+      '<div class="sub">براجرافات ' + esc(D.grade) + "</div></div>" +
+      '<button class="icon-btn" data-act="map">🗺️ خريطة السؤال</button>' +
+      "</div></div>";
+
+    html += '<div class="hero"><h1>اكتب البراجراف بنفسك</h1>' +
+      '<p>اختار البراجراف، دوس على الـ hints، رتّب جملك، قارن بالموديل، وبعدها اكتب بتاعك.</p>' +
+      '<div class="stats"><span class="stat">' + arNum(total) + " موضوع</span>" +
+      '<span class="stat gold">' + arNum(doneCount) + " كتبتهم</span>" +
+      '<span class="stat">٤ خطوات لكل براجراف</span></div></div>';
+
+    html += '<div class="mapcard"><h2>🗺️ خريطة السؤال</h2>' +
+      "<p>٤ خطوات تحل بيها أي سؤال كتابة في الامتحان</p><ol>" +
+      D.questionMap.map(function (s) {
+        return '<li><span class="num">' + arNum(s.n) + "</span><span><b>" + esc(s.title) + "</b></span></li>";
+      }).join("") +
+      '</ol><button class="more" data-act="map">افتح الخريطة كاملة</button></div>';
+
+    html += '<div class="filters"><div class="chips-row">' +
+      D.units.map(function (u) {
+        return '<button class="fchip' + (S.unit === u.id ? " on" : "") + '" data-act="unit" data-unit="' + u.id + '">' + esc(u.label) + "</button>";
+      }).join("") + "</div>" +
+      '<input class="search" id="search" type="search" placeholder="دوّر على براجراف… (مثال: technology)" value="' + esc(S.q) + '">' +
+      "</div>";
+
+    html += '<div class="tlist" id="tlist">' + visibleTopics().map(topicCard).join("") + "</div>";
+    html += '<div class="foot">اتعمل لطلاب <b>Mr. Mohammed Gamal</b> — ' + esc(D.grade) + "</div>";
+
+    document.getElementById("app").innerHTML = html;
+    document.getElementById("bottombar").innerHTML = "";
+    var inp = document.getElementById("search");
+    if (inp) inp.addEventListener("input", function () { S.q = this.value; renderList(); });
+  }
+
+  /* ---------- خريطة السؤال ---------- */
+  function renderMap() {
+    var html = '<div class="topbar"><div class="topbar-row">' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div><div class="sub">خريطة السؤال</div></div>' +
+      '<button class="icon-btn" data-act="home">‹ رجوع</button></div></div>';
+
+    html += '<div class="hero"><h1>خريطة السؤال — ٤ خطوات</h1>' +
+      "<p>أي سؤال كتابة في الامتحان بتحله بالخطوات دي. اتعلمها مرة واستخدمها في كل براجراف.</p></div>";
+
+    D.questionMap.forEach(function (s) {
+      html += '<div class="panel"><h3>' + arNum(s.n) + ". " + esc(s.title) + "</h3>" +
+        '<p class="hintline">' + esc(s.body) + "</p>" +
+        '<div class="sentencebox show" style="margin-top:0"><div class="lbl">مثال</div><div class="en" style="direction:rtl;text-align:right;font-size:13.5px">' + esc(s.tip) + "</div></div></div>";
+    });
+
+    html += '<div class="panel"><h3>كلمات الربط اللي تخلي البراجراف قوي</h3>' +
+      '<div class="keywords">' + D.connectors.map(function (c) { return '<span class="kw ok">' + esc(c) + "</span>"; }).join("") + "</div>" +
+      '<p class="hintline" style="margin:10px 0 0">مش لازم كلهم — ٢ أو ٣ في البراجراف كفاية.</p></div>';
+
+    document.getElementById("app").innerHTML = html;
+    document.getElementById("bottombar").innerHTML =
+      '<div class="inner"><button class="btn" data-act="home">يلا نبدأ براجراف</button></div>';
+  }
+
+  /* ---------- صفحة البراجراف ---------- */
+  function stepBar(tp) {
+    var labels = ["الأفكار", "رتّب", "قارن", "اكتب"];
+    var html = '<div class="steps">';
+    for (var i = 1; i <= 4; i++) {
+      var cls = "stepbtn";
+      if (S.step === i) cls += " on";
+      if (i === 2 && S.checked) cls += " ok";
+      if (i === 4 && S.done[tp.id]) cls += " ok";
+      html += '<button class="' + cls + '" data-act="step" data-step="' + i + '"><span class="sn">' + (i === 2 && S.checked ? "✓" : (i === 4 && S.done[tp.id] ? "✓" : arNum(i))) + "</span>" + labels[i - 1] + "</button>";
+    }
+    return html + "</div>";
+  }
+
+  function step1(tp) {
+    var html = '<div class="panel"><h3>١. الـ hints — أفكار البراجراف</h3>' +
+      '<p class="hintline">دوس على أي فكرة، هتطلعلك جملة كاملة جاهزة تستخدمها.</p><div class="hints">';
+    tp.hints.forEach(function (h, i) {
+      var cls = "hchip";
+      if (S.used[i]) cls += " used";
+      if (S.openHint === i) cls += " on";
+      html += '<button class="' + cls + '" data-act="hint" data-i="' + i + '"><span class="dot"></span>' + esc(h.h) + "</button>";
+    });
+    html += "</div>";
+
+    var hi = S.openHint;
+    html += '<div class="sentencebox' + (hi !== null ? " show" : "") + '" id="sbox">';
+    if (hi !== null && tp.hints[hi]) {
+      html += '<div class="lbl">الجملة الجاهزة</div><div class="en">' + esc(tp.hints[hi].s) + "</div>" +
+        '<div class="acts"><button class="btn" data-act="add" data-i="' + hi + '">+ ضيفها للبراجراف</button>' +
+        '<button class="btn ghost sm" data-act="speakhint" data-i="' + hi + '">🔊</button></div>';
+    } else {
+      html += '<div class="lbl">اختار فكرة من فوق</div>';
+    }
+    html += "</div></div>";
+
+    html += '<div class="panel"><h3>خطوات سريعة</h3><p class="hintline">' +
+      "كل فكرة = جملة كاملة (فاعل + فعل + تكملة). لما تخلص كل الأفكار، رتّبهم في الخطوة اللي بعدها.</p>" +
+      '<button class="btn ghost" data-act="addall">ضيف كل الجمل وخلّص</button></div>';
+    return html;
+  }
+
+  function step2(tp) {
+    var html = '<div class="panel"><h3>٢. رتّب جملك</h3>' +
+      '<p class="hintline">دوس على الجملة عشان تنزل في البراجراف. استخدم الأسهم لتغيير الترتيب.</p>';
+
+    html += '<div class="sect-lbl"><span>الجمل المتاحة</span><span>' + arNum(S.tray.length) + "</span></div><div class=\"tray\">";
+    if (!S.tray.length) {
+      html += '<div class="emptyhint">كل الجمل نزلت في البراجراف ✓</div>';
+    } else {
+      S.tray.forEach(function (i) {
+        html += '<div class="sblock" data-act="tray-add" data-i="' + i + '"><span class="txt">' + esc(tp.hints[i].s) + "</span><span>＋</span></div>";
+      });
+    }
+    html += "</div>";
+
+    html += '<div class="sect-lbl" style="margin-top:14px"><span>براجرافك</span><span>' + arNum(S.built.length) + " جملة</span></div>";
+    html += '<div class="canvas" id="canvas">';
+    if (!S.built.length) {
+      html += '<div class="emptyhint">لسه فاضي — نزّل الجمل من فوق بالترتيب الصح.</div>';
+    } else {
+      S.built.forEach(function (i, pos) {
+        var cls = "cblock";
+        if (S.checked) cls += (i === pos ? " right" : " wrong");
+        html += '<div class="' + cls + '"><span class="idx">' + arNum(pos + 1) + '</span>' +
+          '<span class="txt">' + esc(tp.hints[i].s) + "</span>" +
+          '<span class="mv"><button data-act="up" data-pos="' + pos + '" aria-label="فوق">▲</button>' +
+          '<button data-act="down" data-pos="' + pos + '" aria-label="تحت">▼</button></span>' +
+          '<button class="mv" data-act="canvas-remove" data-pos="' + pos + '" style="border:1px solid #eee;border-radius:6px;width:24px;height:21px;background:#fff;font-size:11px;color:#a33">✕</button>' +
+          "</div>";
+      });
+    }
+    html += "</div>";
+
+    var correct = 0;
+    S.built.forEach(function (i, pos) { if (i === pos) correct++; });
+    var pct = S.built.length ? Math.round((correct / tp.hints.length) * 100) : 0;
+    html += '<div class="scorebar' + (S.checked ? " show " + (pct === 100 ? "good" : "mid") : "") + '">' +
+      (pct === 100 ? "🎉 ترتيبك مظبوط ١٠٠٪ — كده البراجراف جاهز." : "ترتيبك صح في " + arNum(correct) + " من " + arNum(tp.hints.length) + " جملة. شوف الأماكن المعلّمة وجرب تاني.") +
+      "</div>";
+
+    html += '<div class="buildfoot">' +
+      '<button class="btn ghost sm" data-act="check">✓ تحقق من الترتيب</button>' +
+      '<button class="btn ghost sm" data-act="reveal">شوف الترتيب الصح</button>' +
+      "</div></div>";
+    return html;
+  }
+
+  function step3(tp) {
+    var html = '<div class="panel"><h3>٣. قارن بالموديل</h3>' +
+      '<p class="hintline">اقرأ الموديل وقارنه باللي أنت رتبته. الترجمة مخفية — دوس عشان تظهر.</p>';
+
+    html += '<div class="modelcard"><div class="head"><div class="t">MODEL<small>' + esc(tp.en) + "</small></div>" +
+      '<span style="font-size:11px;opacity:.8">' + arNum(modelWords(tp)) + " كلمة</span></div><div class=\"body\">";
+
+    if (tp.header) {
+      html += '<div class="emailhead"><b>To:</b> ' + esc(tp.header.to) + " &nbsp;|&nbsp; <b>From:</b> " + esc(tp.header.from) +
+        "<br><b>Subject:</b> " + esc(tp.header.subject) + "</div>";
+    }
+    html += '<div class="en-text">' + esc(tp.model) + "</div>";
+
+    if (tp.arText) {
+      html += '<div id="artext" style="display:' + (S.showAr ? "block" : "none") + ';margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)">' +
+        '<div class="en-text ar">' + esc(tp.arText) + "</div></div>";
+    }
+    html += '<div class="toolsrow">';
+    if (tp.arText) {
+      html += '<button class="tool-btn' + (S.showAr ? " on" : "") + '" data-act="togglear">' + (S.showAr ? "🙈 اخفي الترجمة" : "🇪🇬 الترجمة") + "</button>";
+    }
+    html += '<button class="tool-btn' + (S.speaking ? " on" : "") + '" data-act="speak">' + (S.speaking ? "⏹ وقف" : "🔊 اسمع") + "</button>";
+    html += "</div></div></div></div>";
+
+    var correct = 0;
+    S.built.forEach(function (i, pos) { if (i === pos) correct++; });
+    if (S.built.length) {
+      html += '<div class="panel"><h3>ترتيبك</h3><p class="hintline">' +
+        (correct === tp.hints.length ? "ترتيبك مطابق للموديل ✓" : "مطابق في " + arNum(correct) + " من " + arNum(tp.hints.length)) +
+        "</p>" + S.built.map(function (i, pos) {
+          return '<div class="sblock" style="margin-bottom:6px;border-color:' + (i === pos ? "#a9e0c8" : "#f0c7a8") + '"><span class="txt">' + arNum(pos + 1) + ". " + esc(tp.hints[i].s) + "</span></div>";
+        }).join("") + "</div>";
+    }
+
+    html += '<div class="panel"><h3>ملاحظات على الموديل</h3><p class="hintline">' +
+      "الموديل ده فيه " + arNum(modelWords(tp)) + " كلمة. لاحظ: مقدمة في الأول، أفكار في النص، وخاتمة في الآخر.</p>" +
+      '<button class="btn" data-act="step" data-step="4">دلوقتي اكتب بتاعك ›</button></div>';
+    return html;
+  }
+
+  function step4(tp) {
+    var txt = S.writing[tp.id] || "";
+    var w = words(txt);
+    var target = modelWords(tp);
+    var hf = hintsFound(tp, txt);
+    var cf = connectorsFound(txt);
+    var hintOk = hf.length >= Math.max(3, Math.ceil(tp.hints.length * 0.6));
+    var connOk = cf.length >= 2;
+    var lenOk = w >= Math.max(25, Math.round(target * 0.6));
+    var manual = S.manual || {};
+    var m1 = !!manual[tp.id + ":intro"];
+    var m2 = !!manual[tp.id + ":tense"];
+    var kwOk = true, kwList = [];
+    if (tp.keyWords) {
+      kwList = tp.keyWords.map(function (k) {
+        var ok = txt.toLowerCase().indexOf(k.toLowerCase()) > -1;
+        if (!ok) kwOk = false;
+        return { k: k, ok: ok };
+      });
+    }
+    var allOk = hintOk && connOk && lenOk && m1 && m2 && kwOk;
+
+    var html = '<div class="panel"><h3>٤. اكتب براجرافك</h3>' +
+      '<p class="hintline">نفس الموضوع بكلامك أنت. الهدف حوالي ' + arNum(target) + " كلمة.</p>";
+
+    html += '<div class="wcount"><span class="wpill' + (lenOk ? " good" : "") + '">كلماتك: <b>' + arNum(w) + "</b></span>" +
+      '<span class="wpill">الهدف: <b>' + arNum(target) + "</b></span>" +
+      '<span class="wpill' + (connOk ? " good" : "") + '">روابط: <b>' + arNum(cf.length) + "</b></span></div>";
+
+    html += '<textarea class="warea" id="warea" placeholder="Start your paragraph here...">' + esc(txt) + "</textarea>";
+
+    if (kwList.length) {
+      html += '<div class="sect-lbl" style="margin-top:12px"><span>كلمات لازم تستخدمها</span></div><div class="keywords">' +
+        kwList.map(function (o) { return '<span class="kw' + (o.ok ? " ok" : "") + '">' + esc(o.k) + "</span>"; }).join("") + "</div>";
+    }
+
+    html += '<div class="checklist">' +
+      chk(hintOk, "استخدمت أفكار الـ hints", arNum(hf.length) + " من " + arNum(tp.hints.length) + " فكرة") +
+      chk(connOk, "استخدمت روابط", cf.length ? cf.slice(0, 4).join(" · ") : "and / but / because / also / finally") +
+      chk(lenOk, "عدد الكلمات مناسب", "أقل من " + arNum(Math.max(25, Math.round(target * 0.6))) + " كلمة؟ كمّل") +
+      chk(m1, "عندي مقدمة وخاتمة", "", true, tp.id + ":intro") +
+      chk(m2, "راجعت الزمن والجمع", "", true, tp.id + ":tense") +
+      "</div>";
+
+    html += '<div class="donecard' + (allOk ? " show" : "") + '">🎉 برافو! براجرافك كامل. اقروا كمان مرة بصوت عالي قبل ما تسلمه.</div>';
+
+    html += '<div class="buildfoot"><button class="btn ghost sm" data-act="speakmine">🔊 اسمع براجرافي</button>' +
+      '<button class="btn ghost sm" data-act="clear">امسح وابدأ من جديد</button></div>';
+    html += "</div>";
+    return html;
+  }
+
+  function chk(ok, label, small, manual, key) {
+    return '<div class="chk' + (ok ? " ok" : "") + (manual ? " manual" : "") + '"' + (manual ? ' data-act="manual" data-key="' + key + '"' : "") + ">" +
+      '<span class="bx">' + (ok ? "✓" : "") + "</span>" +
+      '<span class="lbl">' + esc(label) + (small ? "<small>" + esc(small) + "</small>" : "") + "</span></div>";
+  }
+
+  function renderTopic() {
+    var tp = topic();
+    if (!tp) { S.view = "home"; renderHome(); return; }
+    var html = "";
+
+    html += '<div class="topbar"><div class="topbar-row">' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div><div class="sub">' + esc(D.grade) + "</div></div>" +
+      '<button class="icon-btn" data-act="home">‹ كل البراجرافات</button></div></div>';
+
+    html += '<div class="backbar"><button class="back" data-act="home">‹</button><div class="titlebox">' +
+      '<div class="k">' + (tp.kind === "email" ? "إيميل" : tp.kind === "bio" ? "سيرة / منشور" : "براجراف " + arNum(tp.n)) + "</div>" +
+      "<h1>" + esc(tp.ar) + '</h1><div class="en">' + esc(tp.en) + "</div></div></div>";
+
+    if (VIDEOS[tp.id]) {
+      html += '<div class="videobox"><video controls playsinline preload="metadata" poster="' + VIDEOS[tp.id].poster + '">' +
+        '<source src="' + VIDEOS[tp.id].src + '" type="video/mp4"></video>' +
+        '<div class="vcap"><b>فيديو</b> اشرح البراجراف والـ ٤ خطوات — دقيقتين</div></div>';
+    }
+
+    if (tp.unit === "email") {
+      html += '<div class="panel" style="background:#fbf9f3"><h3>خطوات الإيميل غير الرسمي</h3>' +
+        '<div style="font-size:13px;color:var(--ink-2);line-height:1.9">' +
+        D.emailGuide.map(function (s) { return "• " + esc(s); }).join("<br>") + "</div></div>";
+    }
+
+    html += stepBar(tp);
+
+    if (S.step === 1) html += step1(tp);
+    else if (S.step === 2) html += step2(tp);
+    else if (S.step === 3) html += step3(tp);
+    else html += step4(tp);
+
+    document.getElementById("app").innerHTML = html;
+
+    // bottom bar
+    var bb = "";
+    if (S.step === 1) bb = '<div class="inner"><button class="btn" data-act="step" data-step="2">التالي: رتّب جملك ›</button></div>';
+    else if (S.step === 2) bb = '<div class="inner"><button class="btn ghost" data-act="step" data-step="1">‹ الأفكار</button><button class="btn" data-act="step" data-step="3">قارن بالموديل ›</button></div>';
+    else if (S.step === 3) bb = '<div class="inner"><button class="btn ghost" data-act="step" data-step="2">‹ رتّب</button><button class="btn" data-act="step" data-step="4">اكتب بتاعك ›</button></div>';
+    else bb = '<div class="inner"><button class="btn gold" data-act="finish">خلصت — احفظ ✓</button></div>';
+    document.getElementById("bottombar").innerHTML = bb;
+
+    var ta = document.getElementById("warea");
+    if (ta) {
+      ta.addEventListener("input", function () {
+        S.writing[tp.id] = this.value;
+        save();
+        liveUpdate(tp);
+      });
+    }
+  }
+
+  function liveUpdate(tp) {
+    var txt = S.writing[tp.id] || "";
+    var w = words(txt);
+    var target = modelWords(tp);
+    var cf = connectorsFound(txt);
+    var hf = hintsFound(tp, txt);
+    var lenOk = w >= Math.max(25, Math.round(target * 0.6));
+    var connOk = cf.length >= 2;
+    var hintOk = hf.length >= Math.max(3, Math.ceil(tp.hints.length * 0.6));
+    var manual = S.manual || {};
+    var m1 = !!manual[tp.id + ":intro"], m2 = !!manual[tp.id + ":tense"];
+    var kwOk = true;
+    if (tp.keyWords) tp.keyWords.forEach(function (k) { if (txt.toLowerCase().indexOf(k.toLowerCase()) < 0) kwOk = false; });
+    var allOk = hintOk && connOk && lenOk && m1 && m2 && kwOk;
+
+    var pills = document.querySelectorAll(".wcount .wpill");
+    if (pills[0]) { pills[0].innerHTML = "كلماتك: <b>" + arNum(w) + "</b>"; pills[0].classList.toggle("good", lenOk); }
+    if (pills[2]) { pills[2].innerHTML = "روابط: <b>" + arNum(cf.length) + "</b>"; pills[2].classList.toggle("good", connOk); }
+
+    var chks = document.querySelectorAll(".checklist .chk");
+    var states = [hintOk, connOk, lenOk, m1, m2];
+    chks.forEach(function (el, i) {
+      if (i < states.length) {
+        el.classList.toggle("ok", states[i]);
+        var bx = el.querySelector(".bx");
+        if (bx) bx.textContent = states[i] ? "✓" : "";
+      }
+    });
+    if (chks[0]) {
+      var small = chks[0].querySelector("small");
+      if (small) small.textContent = arNum(hf.length) + " من " + arNum(tp.hints.length) + " فكرة";
+    }
+    if (chks[1]) {
+      var sm2 = chks[1].querySelector("small");
+      if (sm2) sm2.textContent = cf.length ? cf.slice(0, 4).join(" · ") : "and / but / because / also / finally";
+    }
+    if (tp.keyWords) {
+      var kws = document.querySelectorAll(".keywords .kw");
+      tp.keyWords.forEach(function (k, i) {
+        if (kws[i]) kws[i].classList.toggle("ok", txt.toLowerCase().indexOf(k.toLowerCase()) > -1);
+      });
+    }
+    var dc = document.querySelector(".donecard");
+    if (dc) dc.classList.toggle("show", allOk);
+  }
+
+  /* ---------- الرندر ---------- */
+  function render() {
+    if (S.view === "home") renderHome();
+    else if (S.view === "map") renderMap();
+    else renderTopic();
+  }
+
+  function syncBuild(tp) {
+    S.builds[tp.id] = S.built.slice();
+    save();
+  }
+
+  function openTopic(id) {
+    S.topicId = id;
+    S.view = "topic";
+    var tp = topic();
+    S.step = S.steps[id] || 1;
+    S.openHint = null;
+    S.used = {};
+    S.built = (S.builds[id] || []).filter(function (i) { return i < tp.hints.length; });
+    S.checked = false;
+    S.showAr = false;
+    S.speaking = false;
+    var rest = tp.hints.map(function (_, i) { return i; }).filter(function (i) { return S.built.indexOf(i) < 0; });
+    S.tray = shuffle(rest);
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function route() {
+    var h = (location.hash || "").replace(/^#\/?/, "");
+    var parts = h.split("/");
+    if (parts[0] === "map") { S.view = "map"; render(); return; }
+    if (parts[0] === "t" && parts[1]) {
+      var id = parts[1];
+      var step = parseInt(parts[2] || "0", 10);
+      openTopic(id);
+      if (step >= 1 && step <= 4) { S.step = step; render(); }
+      return;
+    }
+    S.view = "home"; render();
+  }
+
+  /* ---------- الأحداث ---------- */
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el) return;
+    var act = el.getAttribute("data-act");
+    var tp = topic();
+
+    if (act === "home") { location.hash = ""; S.view = "home"; render(); window.scrollTo(0, 0); return; }
+    if (act === "map") { location.hash = "#/map"; S.view = "map"; render(); window.scrollTo(0, 0); return; }
+    if (act === "open") { location.hash = "#/t/" + el.getAttribute("data-id") + "/1"; openTopic(el.getAttribute("data-id")); return; }
+    if (act === "unit") {
+      S.unit = el.getAttribute("data-unit");
+      renderHome();
+      return;
+    }
+    if (act === "step") {
+      var st = parseInt(el.getAttribute("data-step"), 10);
+      S.step = st;
+      if (S.topicId) { S.steps[S.topicId] = st; save(); }
+      if (st === 3) S.showAr = false;
+      if (S.topicId) location.hash = "#/t/" + S.topicId + "/" + st;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    if (!tp) return;
+
+    if (act === "hint") {
+      var i = parseInt(el.getAttribute("data-i"), 10);
+      S.openHint = (S.openHint === i) ? null : i;
+      S.used[i] = true;
+      render();
+      return;
+    }
+    if (act === "add") {
+      var j = parseInt(el.getAttribute("data-i"), 10);
+      if (S.built.indexOf(j) < 0) S.built.push(j);
+      S.tray = S.tray.filter(function (x) { return x !== j; });
+      S.checked = false;
+      S.openHint = null;
+      syncBuild(tp);
+      render();
+      return;
+    }
+    if (act === "addall") {
+      S.built = tp.hints.map(function (_, k) { return k; });
+      S.tray = [];
+      S.checked = false;
+      S.step = 2;
+      syncBuild(tp);
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (act === "tray-add") {
+      var k2 = parseInt(el.getAttribute("data-i"), 10);
+      if (S.built.indexOf(k2) < 0) S.built.push(k2);
+      S.tray = S.tray.filter(function (x) { return x !== k2; });
+      S.checked = false;
+      syncBuild(tp);
+      render();
+      return;
+    }
+    if (act === "canvas-remove") {
+      var p = parseInt(el.getAttribute("data-pos"), 10);
+      var v = S.built.splice(p, 1)[0];
+      if (v !== undefined) S.tray.push(v);
+      S.checked = false;
+      syncBuild(tp);
+      render();
+      return;
+    }
+    if (act === "up" || act === "down") {
+      var pos = parseInt(el.getAttribute("data-pos"), 10);
+      var to = act === "up" ? pos - 1 : pos + 1;
+      if (to < 0 || to >= S.built.length) return;
+      var tmp = S.built[pos]; S.built[pos] = S.built[to]; S.built[to] = tmp;
+      S.checked = false;
+      syncBuild(tp);
+      render();
+      return;
+    }
+    if (act === "check") { S.checked = true; render(); return; }
+    if (act === "reveal") {
+      S.built = tp.hints.map(function (_, k) { return k; });
+      S.tray = [];
+      S.checked = true;
+      syncBuild(tp);
+      render();
+      return;
+    }
+    if (act === "togglear") { S.showAr = !S.showAr; render(); return; }
+    if (act === "speak") {
+      if (S.speaking && window.speechSynthesis) { window.speechSynthesis.cancel(); S.speaking = false; render(); return; }
+      speak(tp.model);
+      return;
+    }
+    if (act === "speakhint") {
+      var hi = parseInt(el.getAttribute("data-i"), 10);
+      speak(tp.hints[hi].s);
+      return;
+    }
+    if (act === "speakmine") {
+      var mine = (S.writing[tp.id] || "").trim();
+      if (!mine) { alert("اكتب براجرافك الأول."); return; }
+      speak(mine);
+      return;
+    }
+    if (act === "manual") {
+      var key = el.getAttribute("data-key");
+      S.manual = S.manual || {};
+      S.manual[key] = !S.manual[key];
+      render();
+      return;
+    }
+    if (act === "clear") {
+      if (!confirm("تمسح براجرافك وتبدأ من جديد؟")) return;
+      S.writing[tp.id] = "";
+      save();
+      render();
+      return;
+    }
+    if (act === "finish") {
+      var t = (S.writing[tp.id] || "").trim();
+      if (words(t) < 15) { alert("اكتب على الأقل ١٥ كلمة قبل ما تحفظ."); return; }
+      S.done[tp.id] = true;
+      save();
+      alert("تم الحفظ ✓ برافو يا بطل. تقدر ترجع للبراجراف في أي وقت.");
+      S.view = "home";
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+  });
+
+  /* ---------- بداية ---------- */
+  load();
+  route();
+  window.addEventListener("hashchange", route);
+})();

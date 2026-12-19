@@ -18,7 +18,11 @@
     p10: { src: "p10.mp4", poster: "p10-poster.jpg" },
     p11: { src: "p11.mp4", poster: "p11-poster.jpg" },
     p12: { src: "p12.mp4", poster: "p12-poster.jpg" },
-    p13: { src: "p13.mp4", poster: "p13-poster.jpg" }
+    p13: { src: "p13.mp4", poster: "p13-poster.jpg" },
+    p14: { src: "p14.mp4", poster: "p14-poster.jpg" },
+    p15: { src: "p15.mp4", poster: "p15-poster.jpg" },
+    p16: { src: "p16.mp4", poster: "p16-poster.jpg" },
+    p17: { src: "p17.mp4", poster: "p17-poster.jpg" }
   };
 
   var S = {

@@ -6,7 +6,11 @@
   var STORE_KEY = "p1p.v1";
 
   var VIDEOS = {
-    p01: { src: "p01.mp4", poster: "p01-poster.jpg" }
+    p01: { src: "p01.mp4", poster: "p01-poster.jpg" },
+    p02: { src: "p02.mp4", poster: "p02-poster.jpg" },
+    p03: { src: "p03.mp4", poster: "p03-poster.jpg" },
+    p04: { src: "p04.mp4", poster: "p04-poster.jpg" },
+    p05: { src: "p05.mp4", poster: "p05-poster.jpg" }
   };
 
   var S = {

@@ -66,5 +66,25 @@
  "p17": {
   "src": "p17.mp4",
   "poster": "p17-poster.jpg"
+ },
+ "p18": {
+  "src": "p18.mp4",
+  "poster": "p18-poster.jpg"
+ },
+ "e01": {
+  "src": "e01.mp4",
+  "poster": "e01-poster.jpg"
+ },
+ "e02": {
+  "src": "e02.mp4",
+  "poster": "e02-poster.jpg"
+ },
+ "b01": {
+  "src": "b01.mp4",
+  "poster": "b01-poster.jpg"
+ },
+ "b02": {
+  "src": "b02.mp4",
+  "poster": "b02-poster.jpg"
  }
 }

@@ -100,7 +100,7 @@ window.P1E = {
      ]},
     {t:"open", title:"Story — Answer the following questions", items:[
       {q:"What did the glowing sign in front of the invisible bridge read?", model:"It said that only those with respect, ambition and courage can cross the bridge.", why:"الفصل الثاني: اللافتة المضيئة عند الكوبري غير المرئي."},
-      {q:"How did the children manage to open the golden door at the end of the bridge?", model:"They opened it by singing together, after many failed ideas and long hours of trying.", why:"الفصل الثاني: الباب الدهبي اتفتح بالغنا الجماعي بعد محاولات كتير."},
+      {q:"How did the children manage to open the golden door at the end of the bridge?", model:"After many ideas failed and hours passed, Omar suggested that they sing together, and when they sang, the golden door opened. On the door were the words \"Determination opens every door. Never give up.\"", why:"الفصل الثاني: عمر اقترح الغنا الجماعي والوحدة كانت المفتاح، وعلى الباب مكتوب إن الإصرار بيفتح كل باب."},
       {q:"(Critical Thinking) Why do you think respect is important in teamwork?", model:"Because when everyone listens to each other and cares for each other, all the team members take part and the work becomes easier and better.", why:"الاحترام بيخلي كل واحد في الفريق يشارك ويسمع التاني."}
     ]},
     {t:"rewrite", title:"Rewrite the following sentences using the word(s) in brackets to give the same meaning", items:[
@@ -159,7 +159,7 @@ window.P1E = {
      ]},
     {t:"open", title:"Story — Answer the following questions", items:[
       {q:"What did the children find inside the final room of the Magic Classroom?", model:"They found a glowing book resting on a crystal stand, and Mr. Adam was waiting for them there.", why:"الفصل الثالث: الكتاب المضيء على حامل كريستال."},
-      {q:"What values appeared on the glowing book?", model:"Responsibility, curiosity, teamwork, respect, determination and courage.", why:"الفصل الثالث: ست قيم ظهرت على الكتاب."},
+      {q:"What values appeared on the glowing book?", model:"Responsibility, curiosity, teamwork, respect, perseverance and courage.", why:"الفصل الثالث: ست قيم ظهرت على الكتاب."},
       {q:"(Critical Thinking) What lesson did the children learn from Mr. Adam in Chapter 3?", model:"They learnt that the real magic is not in the puzzles, but in the values they showed while solving them.", why:"الفصل الثالث: «السين الحقيقي في القيم مش في الألعاب»."}
     ]},
     {t:"rewrite", title:"Rewrite the following sentences using the word(s) in brackets to give the same meaning", items:[
@@ -277,7 +277,7 @@ window.P1E = {
      ]},
     {t:"open", title:"Story — Answer the following questions", items:[
       {q:"How did the team react when Karim made a mistake while building the machine?", model:"Nobody blamed him. They helped him fix the mistake and carried on with the work.", why:"The Dream Team، الفصل الثاني: محدش لامه، ساعدوه وكمّلوا."},
-      {q:"How did the water-saving machine work when it was finished?", model:"It worked and it helped the team save water for their village, and they presented it at the Invention Fair.", why:"الفصل الثاني والثالث: الجهاز اشتغل بعد اختبارات كتير ووفر مياه للقرية."},
+      {q:"How did the water-saving machine work when it was finished?", model:"It used rainwater: it watered the plants and cleaned the small paths, and at last the machine was ready.", why:"الفصل الثاني: الجهاز استخدم مياه الأمطار وكان بيروي الزرع وينضف الممرات الصغيرة."},
       {q:"(Critical Thinking) Why do you think the team felt proud even before the competition started?", model:"Because they had built the machine themselves, worked as a team, respected each other's ideas and never gave up, and that is a real achievement.", why:"الفصل الثالث: الفخر كان في الشغل الجماعي نفسه مش في الجايزة."}
     ]},
     {t:"rewrite", title:"Rewrite the following sentences using the word(s) in brackets to give the same meaning", items:[
@@ -395,7 +395,7 @@ window.P1E = {
      ]},
     {t:"open", title:"Story — Answer the following questions", items:[
       {q:"Where did the children walk through at the beginning of \"The Magic Classroom\"?", model:"They walked through a glowing door into the Magic Classroom, a room full of floating puzzles and shining books.", why:"The Magic Classroom، الفصل الأول: الباب المضيء."},
-      {q:"How did Zain encourage Omar when Omar felt nervous?", model:"Zain and the other friends cheered him and reminded him that courage means trying even when you are scared, so he stepped onto the bridge.", why:"الفصل الثاني: صحابه شجعوه وفكروه إن الشجاعة إنك تحاول وانت خايف."},
+      {q:"How did Zain encourage Omar when Omar felt nervous?", model:"Zain and the other friends cheered him on and reminded him that he was not alone, so Omar took a deep breath and stepped onto the bridge.", why:"الفصل الثاني: صحابه شجعوه وفكروه إنه مش لوحده، فخد نفس ودخل الكوبري."},
       {q:"(Critical Thinking) What happens when friends encourage each other during hard tasks?", model:"They become braver, they do not give up, and they finish the task together, even when it looks impossible.", why:"سؤال تفكير: التشجيع بيدي شجاعة واستمرار."}
     ]},
     {t:"rewrite", title:"Rewrite the following sentences using the word(s) in brackets to give the same meaning", items:[
@@ -571,8 +571,8 @@ window.P1E = {
       {q:"Why do you think protecting oceans is a global responsibility?", model:"Because the oceans are shared by all countries, and plastic there harms sea creatures and pollutes the beaches of the whole world for future generations.", why:"سؤال استنتاج: المحيطات مشتركة والتلوث بيأثر على الكل."}
      ]},
     {t:"open", title:"Story — Answer the following questions", items:[
-      {q:"What did Mr. Adam say \"honesty\" means in Chapter 3 of \"The Magic Classroom\"?", model:"He said that honesty means telling the truth and making honest choices, even when nobody is watching you.", why:"معنى الصدق: تقول الحق وتختار اختيارات أمينة."},
-      {q:"How did the children feel when they returned to their classroom?", model:"They felt proud and happy, because they had learnt that the real magic is not in the puzzles but in the values they showed.", why:"الفصل الثالث: رجعوا فخورين بعد ما عرفوا معنى السحر الحقيقي."},
+      {q:"What did Mr. Adam say \"honesty\" means in Chapter 3 of \"The Magic Classroom\"?", model:"He said that honesty means doing the right thing even when no one is watching you.", why:"الفصل الثالث: مستر آدم قال «الصدق هو إنك تعمل الصح حتى لو محدش شايفك»."},
+      {q:"How did the children feel when they returned to their classroom?", model:"They returned to their classroom with hearts full of pride and happiness, and they promised to use these values at school, at home and online.", why:"الفصل الثالث: رجعوا فخورين وسعداء ووعدوا يستخدموا القيم دي في المدرسة والبيت وعلى النت."},
       {q:"(Critical Thinking) How can you practice honesty at school and online?", model:"At school I do my homework myself and tell the truth if I make a mistake, and online I never pretend to be someone else or share false news.", why:"سؤال رأي: أمثلة عملية للصدق في المدرسة وعلى النت."}
     ]},
     {t:"rewrite", title:"Rewrite the following sentences using the word(s) in brackets to give the same meaning", items:[
@@ -749,9 +749,9 @@ window.P1E = {
       {q:"Do you think Fatima handled the situation wisely? Why?", model:"Yes, because she thought about the consequences before deciding and she explained her choice politely, so the other students understood her.", why:"سؤال رأي: فكرت في النتايج وشرحت بلطف."}
      ]},
     {t:"open", title:"Story — Answer the following questions", items:[
-      {q:"What happened when the children solved the first challenge in \"The Magic Classroom\"?", model:"The locked box opened, and the children understood that sharing ideas and working together was the key, so they were ready for the next challenge.", why:"الفصل الأول: الصندوق اتفتح بالتعاون وفهموا الدرس."},
+      {q:"What happened when the children solved the first challenge in \"The Magic Classroom\"?", model:"As the box clicked open, a bright light appeared and a new challenge was waiting for them, so they smiled and got ready for whatever came next.", why:"الفصل الأول: بعد ما الصندوق اتفتح ظهر نور ساطع وكان في تحدّي جديد مستنيهم."},
       {q:"Who suggested singing together to open the golden door in Chapter 2?", model:"Omar suggested it. He whispered that they should sing together, and that maybe unity is the key.", why:"الفصل الثاني: عمر هو اللي اقترح الغنا الجماعي."},
-      {q:"(Critical Thinking) Why do you think the Magic Classroom tested values rather than school subjects?", model:"Because the real magic is in the values - responsibility, curiosity, teamwork, respect, determination and courage - and these values help you in life more than any school subject.", why:"الفصل الثالث: السحر الحقيقي في القيم مش في المواد."}
+      {q:"(Critical Thinking) Why do you think the Magic Classroom tested values rather than school subjects?", model:"Because the real magic is in the values - responsibility, curiosity, teamwork, respect, perseverance and courage - and these values help you in life more than any school subject.", why:"الفصل الثالث: السحر الحقيقي في القيم مش في المواد."}
     ]},
     {t:"rewrite", title:"Rewrite the following sentences using the word(s) in brackets to give the same meaning", items:[
       {q:"Do you use your tablet? (often)", model:"Do you often use your tablet?", why:"الظرف often بعد الفاعل في السؤال."},
@@ -868,7 +868,7 @@ window.P1E = {
     ]},
     {t:"open", title:"Story — Answer the following questions", items:[
       {q:"What happened when the children returned to their school after completing the Magic Classroom?", model:"They went back to their ordinary classroom and understood that the real magic is not in the puzzles but in the values they showed.", why:"الفصل الثالث: رجعوا الفصل العادي والدرس: السحر الحقيقي في القيم."},
-      {q:"Why did the villagers call Sara and her friends \"The Dream Team\" at the end of the story?", model:"Because they worked together as one team, respected each other, kept trying and showed honesty and cooperation, even when another team won the prize.", why:"الفصل الثالث: الاسم اللي كسبوه بسبب التعاون والصدق والإصرار."},
+      {q:"Why did the villagers call Sara and her friends \"The Dream Team\" at the end of the story?", model:"Because they did not just dream of winning: they dreamed of helping their community, and they showed integrity, fairness and teamwork, so the name was perfect for them.", why:"الفصل الثالث: الاسم مناسب لأنهم حلموا بمساعدة مجتمعهم مش بس الفوز."},
       {q:"(Critical Thinking) Which character do you admire most in \"The Dream Team\"? Why?", model:"I admire Sara most, because she kept the team together, reminded them to be fair and reminded them of their purpose when they lost hope.", why:"سؤال رأي: اختار شخصية واذكر سبب من القصة."}
     ]},
     {t:"rewrite", title:"Rewrite the following sentences using the word(s) in brackets to give the same meaning", items:[

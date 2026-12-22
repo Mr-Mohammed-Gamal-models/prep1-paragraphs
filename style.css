@@ -450,3 +450,5 @@ body {
 .emarkline.ok { background: var(--ok-soft); color: var(--ok); }
 .emarkline.part { background: var(--gold-soft); color: var(--warn); }
 .emarkline.no { background: #fdeaea; color: #b42318; }
+.namebox { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; box-shadow: var(--shadow); margin-top: 14px; }
+.namebox label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 7px; }

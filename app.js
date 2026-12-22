@@ -58,6 +58,9 @@
     eAns: {},
     eSelf: {},
     eMark: {},
+    eSent: {},
+    eSendState: {},
+    studentName: "",
     eGraded: false,
     eLeft: 0,
     examTick: null,
@@ -83,6 +86,7 @@
         S.cBest = o2.best || {};
         S.cSeen = o2.seen || {};
         S.eBest = o2.ebest || {};
+        S.studentName = o2.sname || "";
       }
     } catch (e) {}
   }
@@ -877,6 +881,25 @@
     return esc(t).replace(/\{(\d+)\}/g, '<span class="bl"></span>');
   }
 
+  var SHEET_URL = "";  /* يتحدد بعد نشر سكربت النتائج */
+  var SITE_NAME = "Prep 1 - Model Exams";
+
+  function postResult(payload) {
+    if (!SHEET_URL) return Promise.resolve("nosheet");
+    payload.site = SITE_NAME;
+    return fetch(SHEET_URL, { method: "POST", mode: "cors", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          if (!r.ok) return "rejected";
+          var j = null;
+          try { j = JSON.parse(t); } catch (e) {}
+          if (j && typeof j === "object") { if (j.ok === false || j.error) return "rejected"; return "sent"; }
+          if (/<html|<body|script function not found/i.test(t || "")) return "rejected";
+          return "unclear";
+        });
+      }, function () { return navigator.onLine === false ? "offline" : "unclear"; });
+  }
+
   function renderExams() {
     var total = E.models.length;
     var done = Object.keys(S.eBest).length;
@@ -892,6 +915,8 @@
       '<span class="stat gold">' + arNum(done) + ' خلصتهم</span>' +
       '<span class="stat">تصحيح فوري + شرح</span></div></div>';
 
+    html += '<div class="namebox"><label>اسمك (بيوصل لمستر محمد مع درجتك)</label>' +
+      '<input class="einput" id="sname" type="text" value="' + esc(S.studentName || "") + '" placeholder="اكتب اسمك الثلاثي"></div>';
     html += '<div class="ulist">';
     E.models.forEach(function (m) {
       var best = eBestOf(m.id);
@@ -905,6 +930,8 @@
     html += '<div class="foot">اتعمل لطلاب <b>Mr. Mohammed Gamal</b> — ' + esc(D.grade) + '</div>';
     document.getElementById("app").innerHTML = html;
     document.getElementById("bottombar").innerHTML = "";
+    var nm = document.getElementById("sname");
+    if (nm) nm.addEventListener("input", function () { S.studentName = this.value; save(); });
   }
 
   function openExam(id) {
@@ -914,6 +941,8 @@
     S.eAns = {};
     S.eSelf = {};
     S.eMark = {};
+    S.eSent = {};
+    S.eSendState = {};
     S.eGraded = false;
     S.eLeft = m.minutes * 60;
     S.view = "exam";
@@ -1132,13 +1161,21 @@
     return { got: got, total: total };
   }
 
+  function eSendLine() {
+    var st = S.eSendState[S.examId];
+    if (!SHEET_URL) return "";
+    if (st === "sent") return "تم إرسال اسمك ودرجتك لمستر محمد ✓ —";
+    if (st === "rejected" || st === "unclear") return "النتيجة متسجلتش عند مستر محمد، جرب تبعت تاني —";
+    return "";
+  }
+
   function eResultPanel(m) {
     var sc = eScore(m);
     var p = pct(sc.got, sc.total);
     var pr = praise(p);
     return '<div class="scorehero ' + pr.cls + '"><div class="big">' + arNum(sc.got) + ' / ' + arNum(sc.total) + '</div>' +
       '<div class="p">' + arNum(p) + '%</div><div class="t">' + pr.t + '</div><div class="d">' + pr.d + '</div></div>' +
-      '<div class="note">كل سؤال بيتصحح أول ما تجاوب عليه. الأسئلة المكتوبة بتتصحح على أفكار الإجابة النموذجية، فاكتب أفكارك بالكلمات اللي درستها.</div>';
+      '<div class="note">' + eSendLine() + ' كل سؤال بيتصحح أول ما تجاوب عليه. الأسئلة المكتوبة بتتصحح على أفكار الإجابة النموذجية، فاكتب أفكارك بالكلمات اللي درستها.</div>';
   }
 
   function gradeExam() {
@@ -1148,6 +1185,12 @@
     var sc = eScore(m);
     var prev = S.eBest[m.id];
     if (!prev || sc.got > prev.score) { S.eBest[m.id] = { score: sc.got, total: sc.total }; cSave(); }
+    var nm2 = (S.studentName || "").trim();
+    if (nm2.length >= 2 && !S.eSent[S.examId]) {
+      S.eSent[S.examId] = true;
+      postResult({ name: nm2, model: "موديل " + m.n, score: sc.got, out: sc.total, percent: pct(sc.got, sc.total), date: new Date().toISOString() })
+        .then(function (st) { S.eSendState[S.examId] = st; render(); });
+    }
     render();
     window.scrollTo(0, 0);
   }
@@ -1259,7 +1302,14 @@
     if (act === "escript") { S.eShowScript = !S.eShowScript; render(); return; }
     if (act === "eplay") {
       var mm = eModel(S.examId);
-      if (mm && mm.script) speak(mm.script);
+      if (!mm) return;
+      var src = mm.audio || ("audio/" + mm.id + ".mp3");
+      try {
+        var au = new Audio(src);
+        au.play().catch(function () { if (mm.script) speak(mm.script); });
+      } catch (err) {
+        if (mm.script) speak(mm.script);
+      }
       return;
     }
     if (act === "sec-para") { location.hash = "#/paragraphs"; return; }

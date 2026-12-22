@@ -1161,6 +1161,40 @@
     return { got: got, total: total };
   }
 
+  function fitCert() {
+    var el = document.getElementById("cert");
+    var box = document.getElementById("certbox");
+    if (!el || !box) return;
+    var vw = document.documentElement.clientWidth || window.innerWidth || 390;
+    var w = Math.min(vw - 24, 1123), k = w / 1123;
+    el.style.transform = "scale(" + k + ")";
+    box.style.width = (1123 * k) + "px";
+    box.style.height = (794 * k) + "px";
+  }
+  function bandMsg(p) {
+    if (p >= 90) return "Excellent work!";
+    if (p >= 75) return "Good job!";
+    if (p >= 50) return "Well done, keep going!";
+    return "Keep practising, you will get there!";
+  }
+  function showCert() {
+    var m = eModel(S.examId);
+    if (!m) return;
+    var sc = eScore(m);
+    var p = pct(sc.got, sc.total);
+    var ov = document.getElementById("certov");
+    if (!ov) return;
+    document.getElementById("cname").textContent = (S.studentName || "").trim() || "Student";
+    document.getElementById("cscore").textContent = "Score: " + sc.got + " / " + sc.total + "  (" + p + "%)";
+    document.getElementById("ctmsg").textContent = bandMsg(p);
+    var d = new Date();
+    document.getElementById("cdate").textContent = "Date: " + d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + " " + d.getFullYear();
+    ov.style.display = "block";
+    fitCert();
+    setTimeout(fitCert, 250);
+    window.scrollTo(0, 0);
+  }
+
   function eSendLine() {
     var st = S.eSendState[S.examId];
     if (!SHEET_URL) return "";
@@ -1175,6 +1209,7 @@
     var pr = praise(p);
     return '<div class="scorehero ' + pr.cls + '"><div class="big">' + arNum(sc.got) + ' / ' + arNum(sc.total) + '</div>' +
       '<div class="p">' + arNum(p) + '%</div><div class="t">' + pr.t + '</div><div class="d">' + pr.d + '</div></div>' +
+      '<div class="inner" style="margin-top:12px"><button class="btn" data-act="ecert">🎖️ شوف الشهادة</button></div>' +
       '<div class="note">' + eSendLine() + ' كل سؤال بيتصحح أول ما تجاوب عليه. الأسئلة المكتوبة بتتصحح على أفكار الإجابة النموذجية، فاكتب أفكارك بالكلمات اللي درستها.</div>';
   }
 
@@ -1273,6 +1308,8 @@
     if (act === "sec-choose") { location.hash = "#/choose"; return; }
     if (act === "sec-exams") { location.hash = "#/exams"; return; }
     if (act === "eopen") { location.hash = "#/exam/" + el.getAttribute("data-id"); openExam(el.getAttribute("data-id")); return; }
+    if (act === "ecert") { showCert(); return; }
+    if (act === "ecertclose") { var ov = document.getElementById("certov"); if (ov) ov.style.display = "none"; return; }
     if (act === "eclose") { stopTimer(); location.hash = "#/exams"; return; }
     if (act === "eagain") { openExam(el.getAttribute("data-id")); return; }
     if (act === "egrade") { gradeExam(); return; }

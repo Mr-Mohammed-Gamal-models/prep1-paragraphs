@@ -452,3 +452,31 @@ body {
 .emarkline.no { background: #fdeaea; color: #b42318; }
 .namebox { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; box-shadow: var(--shadow); margin-top: 14px; }
 .namebox label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 7px; }
+
+/* ===== الشهادة (نسخة موقع تانية إعدادي) ===== */
+#certov{--a:#0e9aa7;--a2:#3b4fd8;--gold:#C9A227;--ink:#243056;
+ display:none;position:fixed;inset:0;background:rgba(20,20,60,.92);z-index:20000;overflow:auto;padding:12px;text-align:center}
+#certov .bar{margin:10px 0}
+#certov .bar button{font-family:inherit;font-size:15px;font-weight:700;border:0;border-radius:20px;padding:9px 16px;margin:4px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#certbox{margin:0 auto;position:relative}
+#cert{transform-origin:top left;line-height:1.2;font-weight:normal;font-size:16px;width:1123px;height:794px;position:relative;background:linear-gradient(135deg,#fffdf2,#fff3d6);font-family:Georgia,'Times New Roman',serif;color:#2a2a5a;overflow:hidden;margin:0 auto}
+.ct-b1{position:absolute;inset:14px;border:10px solid var(--gold);border-radius:20px}
+.ct-b2{position:absolute;inset:36px;border:4px dashed var(--a);border-radius:14px}
+.ct-b3{position:absolute;inset:50px;border:3px solid var(--a2);border-radius:10px}
+.ct-corner{position:absolute;width:90px;height:90px}
+.ct-c1{left:62px;top:62px}.ct-c2{right:62px;top:62px;transform:scaleX(-1)}.ct-c3{left:62px;bottom:62px;transform:scaleY(-1)}.ct-c4{right:62px;bottom:62px;transform:scale(-1,-1)}
+.ct-in{position:absolute;inset:70px 90px;text-align:center}
+.ct-top{font-family:Arial,sans-serif;font-weight:700;font-size:22px;letter-spacing:4px;color:var(--a);margin-top:6px}
+#cert h1{margin:6px 0 0;font-size:74px;line-height:1;background:linear-gradient(90deg,var(--a),var(--a2),#d6417f,#e0661f);-webkit-background-clip:text;background-clip:text;color:transparent;font-style:italic}
+.ct-sub{font-size:26px;margin-top:6px;color:var(--a2);font-family:Arial,sans-serif;font-weight:700;letter-spacing:2px}
+.ct-pres{font-size:26px;margin-top:20px;font-style:italic;color:#444}
+.ct-name{font-size:66px;font-weight:700;color:#d6417f;margin:6px auto 0;border-bottom:5px solid var(--gold);display:inline-block;min-width:520px;padding:0 24px;font-family:'Brush Script MT','Segoe Script',cursive,Georgia}
+.ct-txt{font-size:26px;margin-top:18px;line-height:1.5;color:#333}
+.ct-txt b{color:var(--a)}
+.ct-score{display:inline-block;margin-top:10px;background:#fff;border:4px solid #1a9a5a;color:#0b7a28;border-radius:40px;padding:6px 30px;font-size:29px;font-weight:700;font-family:Arial,sans-serif}
+.ct-foot{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:space-around;align-items:flex-end;font-family:Arial,sans-serif}
+.ct-sig{width:300px;text-align:center}.ct-sig .ct-l{border-top:3px solid #2a2a5a;margin-top:6px;padding-top:4px;font-size:25px;font-weight:700}
+.ct-sig small{font-size:17px;color:#555;display:block}
+.ct-sig .ct-s{font-family:'Brush Script MT','Segoe Script',cursive,Georgia;font-size:38px;color:var(--a);height:44px;white-space:nowrap}
+.ct-date{font-size:21px;font-weight:700}
+@media print{@page{size:A4 landscape;margin:0}body *{visibility:hidden}#certov,#certov *{visibility:visible}#certov{position:absolute;left:0;top:0;width:100%;background:#fff;padding:0;overflow:visible}#certov .bar{display:none}#certbox{width:297mm!important;height:210mm!important}#cert{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

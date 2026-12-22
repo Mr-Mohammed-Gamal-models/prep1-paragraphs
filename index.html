@@ -11,9 +11,47 @@
 <body>
 <div class="app" id="app"></div>
 <div class="bottombar" id="bottombar"></div>
+<div id="certov">
+<div class="bar"><button id="cprint" style="background:#1a9a4a;color:#fff">Print / Save as PDF</button><button id="cclose" style="background:#fff;color:#243056">Close &#10007;</button></div>
+<div id="certbox"><div id="cert">
+<div class="ct-b1"></div><div class="ct-b2"></div><div class="ct-b3"></div>
+<svg class="ct-corner ct-c1" viewBox="0 0 90 90"><path d="M0 0h90v14H14v76H0z" fill="#d6a21c"/><circle cx="34" cy="34" r="12" fill="#0e9aa7"/><circle cx="34" cy="34" r="5" fill="#fff"/></svg>
+<svg class="ct-corner ct-c2" viewBox="0 0 90 90"><path d="M0 0h90v14H14v76H0z" fill="#d6a21c"/><circle cx="34" cy="34" r="12" fill="#3b4fd8"/><circle cx="34" cy="34" r="5" fill="#fff"/></svg>
+<svg class="ct-corner ct-c3" viewBox="0 0 90 90"><path d="M0 0h90v14H14v76H0z" fill="#d6a21c"/><circle cx="34" cy="34" r="12" fill="#12B981"/><circle cx="34" cy="34" r="5" fill="#fff"/></svg>
+<svg class="ct-corner ct-c4" viewBox="0 0 90 90"><path d="M0 0h90v14H14v76H0z" fill="#d6a21c"/><circle cx="34" cy="34" r="12" fill="#F0554E"/><circle cx="34" cy="34" r="5" fill="#fff"/></svg>
+<div class="ct-in">
+<div class="ct-top">PREP 1 ENGLISH</div>
+<h1>Certificate</h1>
+<div class="ct-sub">OF APPRECIATION</div>
+<div class="ct-pres">This certificate is proudly presented to</div>
+<div class="ct-name" id="cname"></div>
+<div class="ct-txt">for working hard in the English exam.<br><b id="ctmsg"></b></div>
+<div class="ct-score" id="cscore"></div>
+<div class="ct-foot">
+<div class="ct-date" id="cdate"></div>
+<svg width="120" height="130" viewBox="0 0 120 130"><path d="M30 0l20 50h20L90 0z" fill="#0e9aa7"/><path d="M42 0l18 46 18-46z" fill="#d6417f"/><circle cx="60" cy="82" r="40" fill="#f5b800" stroke="#c98c00" stroke-width="5"/><circle cx="60" cy="82" r="30" fill="#ffd84a" stroke="#fff" stroke-width="3"/><path d="M60 58l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#d6417f"/></svg>
+<div class="ct-sig"><div class="ct-s">Mohammed Gamal</div><div class="ct-l">Mr. Mohammed Gamal<small>English Teacher</small></div></div>
+</div></div></div></div></div>
 <script src="data.js"></script>
 <script src="choose-data.js"></script>
 <script src="exams-data.js"></script>
+<script>
+document.addEventListener("click", function (e) {
+  var t = e.target;
+  if (!t || !t.id) return;
+  if (t.id === "cclose") { document.getElementById("certov").style.display = "none"; }
+  if (t.id === "cprint") { window.print(); }
+});
+window.addEventListener("resize", function () {
+  var ov = document.getElementById("certov");
+  if (!ov || ov.style.display !== "block") return;
+  var el = document.getElementById("cert"), box = document.getElementById("certbox");
+  var vw = document.documentElement.clientWidth || window.innerWidth || 390;
+  var w = Math.min(vw - 24, 1123), k = w / 1123;
+  el.style.transform = "scale(" + k + ")";
+  box.style.width = (1123 * k) + "px"; box.style.height = (794 * k) + "px";
+});
+</script>
 <script src="app.js"></script>
 </body>
 </html>

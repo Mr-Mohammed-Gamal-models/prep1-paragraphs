@@ -1340,9 +1340,10 @@
     if (act === "eplay") {
       var mm = eModel(S.examId);
       if (!mm) return;
-      var src = mm.audio || ("audio/" + mm.id + ".mp3");
+      var src = mm.audio || ("audio/m" + String(mm.n).padStart(2, "0") + ".mp3");
       try {
         var au = new Audio(src);
+        au.addEventListener("error", function () { if (mm.script) speak(mm.script); });
         au.play().catch(function () { if (mm.script) speak(mm.script); });
       } catch (err) {
         if (mm.script) speak(mm.script);

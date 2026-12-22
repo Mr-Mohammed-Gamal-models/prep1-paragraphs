@@ -446,3 +446,7 @@ body {
 .dans { background: #fbf9f3; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; font-size: 13px; }
 .dans.ok { background: var(--ok-soft); border-color: #8fd9bd; }
 .opt.picked { border-color: var(--teal); background: var(--teal-soft); }
+.emarkline { margin-top: 8px; font-size: 12.5px; font-weight: 800; border-radius: 10px; padding: 7px 11px; }
+.emarkline.ok { background: var(--ok-soft); color: var(--ok); }
+.emarkline.part { background: var(--gold-soft); color: var(--warn); }
+.emarkline.no { background: #fdeaea; color: #b42318; }

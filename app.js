@@ -53,7 +53,15 @@
     cAnswers: {},
     cDone: false,
     cBest: {},
-    cSeen: {}
+    cSeen: {},
+    examId: null,
+    eAns: {},
+    eSelf: {},
+    eGraded: false,
+    eLeft: 0,
+    examTick: null,
+    eBest: {},
+    eShowScript: false
   };
 
   /* ---------- تخزين ---------- */
@@ -73,6 +81,7 @@
         var o2 = JSON.parse(raw2);
         S.cBest = o2.best || {};
         S.cSeen = o2.seen || {};
+        S.eBest = o2.ebest || {};
       }
     } catch (e) {}
   }
@@ -82,7 +91,7 @@
     } catch (e) {}
   }
   function cSave() {
-    try { localStorage.setItem("p1c.v1", JSON.stringify({ best: S.cBest, seen: S.cSeen })); } catch (e) {}
+    try { localStorage.setItem("p1c.v1", JSON.stringify({ best: S.cBest, seen: S.cSeen, ebest: S.eBest })); } catch (e) {}
   }
 
   /* ---------- أدوات ---------- */
@@ -566,6 +575,12 @@
       '<span class="sen">Paragraph writing</span>' +
       '<span class="smeta">' + arNum(D.topics.length) + ' موضوع · فيديو شرح + hints + موديل لكل براجراف</span></span>' +
       '<span class="arrow">‹</span></button>';
+    html += '<button class="seccard" data-act="sec-exams">' +
+      '<span class="sicon">📄</span>' +
+      '<span class="stx"><span class="sar">الامتحانات — Exams</span>' +
+      '<span class="sen">Full exam models</span>' +
+      '<span class="smeta">' + arNum((window.P1E && window.P1E.models ? window.P1E.models.length : 0)) + ' موديل · امتحان كامل بتايمر وتصحيح وشرح</span></span>' +
+      '<span class="arrow">‹</span></button>';
     html += '<div class="seccard soon"><span class="sicon">➕</span>' +
       '<span class="stx"><span class="sar">قسم جديد</span><span class="smeta">هيضاف قريب بأمرك يا مستر.</span></span></div>';
     html += '</div>';
@@ -747,6 +762,313 @@
     document.getElementById("bottombar").innerHTML = '<div class="inner"><button class="btn" data-act="cstart" data-u="' + S.cUnit + '">اختبر نفسك في ' + arNum(qs.length) + ' سؤال</button></div>';
     window.scrollTo(0, 0);
   }
+  /* ---------- قسم الامتحانات ---------- */
+  var E = window.P1E || { models: [] };
+
+  function eModel(id) {
+    for (var i = 0; i < E.models.length; i++) if (E.models[i].id === id) return E.models[i];
+    return null;
+  }
+  function eTotal(m) {
+    var n = 0;
+    m.sections.forEach(function (s) {
+      if (s.t === "box" || s.t === "passage") {
+        if (s.items) n += s.items.length;
+        if (s.mcq) n += s.mcq.length;
+        if (s.open) n += s.open.length;
+      } else if (s.t === "writing") n += 1;
+      else if (s.items) n += s.items.length;
+    });
+    return n;
+  }
+  function norm(s) {
+    return String(s == null ? "" : s).toLowerCase()
+      .replace(/[.,!?;:"'’‘“”()\[\]]/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+  function eOk(item, val) {
+    if (val == null || String(val).trim() === "") return false;
+    var list = item.a || [];
+    var v = norm(val);
+    for (var i = 0; i < list.length; i++) if (norm(list[i]) === v) return true;
+    return false;
+  }
+  function eBestOf(id) {
+    var b = S.eBest[id];
+    if (!b) return "";
+    return arNum(b.score) + " / " + arNum(b.total);
+  }
+  function eBlankHTML(t) {
+    return esc(t).replace(/\{(\d+)\}/g, '<span class="bl"></span>');
+  }
+
+  function renderExams() {
+    var total = E.models.length;
+    var done = Object.keys(S.eBest).length;
+    var html = '<div class="topbar"><div class="topbar-row">' +
+      '<button class="icon-btn" data-act="home">‹ الأقسام</button>' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div>' +
+      '<div class="sub">امتحانات أولى إعدادي — الترم الأول</div></div>' +
+      '<span style="width:34px"></span></div></div>';
+
+    html += '<div class="hero"><h1>الامتحانات</h1>' +
+      '<p>كل موديل امتحان كامل زي الورقة: استماع، اختيار، قطعة، قصة، تحويل، حوار، وكتابة. حل، وصحح، وشوف الدرجة والشرح.</p>' +
+      '<div class="stats"><span class="stat">' + arNum(total) + ' موديل</span>' +
+      '<span class="stat gold">' + arNum(done) + ' خلصتهم</span>' +
+      '<span class="stat">تصحيح فوري + شرح</span></div></div>';
+
+    html += '<div class="ulist">';
+    E.models.forEach(function (m) {
+      var best = eBestOf(m.id);
+      html += '<div class="ucard"><div class="uhead">' +
+        '<span class="ubadge">' + arNum(m.n) + '</span>' +
+        '<span class="utx"><b>موديل ' + arNum(m.n) + '</b><small>' + arNum(eTotal(m)) + ' سؤال · ' + arNum(m.minutes) + ' دقيقة</small></span>' +
+        (best ? '<span class="ubest">أحسن ' + best + '</span>' : '') + '</div>' +
+        '<div class="uacts"><button class="btn sm" data-act="eopen" data-id="' + m.id + '">ابدأ الامتحان</button></div></div>';
+    });
+    html += '</div>';
+    html += '<div class="foot">اتعمل لطلاب <b>Mr. Mohammed Gamal</b> — ' + esc(D.grade) + '</div>';
+    document.getElementById("app").innerHTML = html;
+    document.getElementById("bottombar").innerHTML = "";
+  }
+
+  function openExam(id) {
+    var m = eModel(id);
+    if (!m) { renderExams(); return; }
+    S.examId = id;
+    S.eAns = {};
+    S.eSelf = {};
+    S.eGraded = false;
+    S.eLeft = m.minutes * 60;
+    S.view = "exam";
+    stopTimer();
+    startTimer();
+    render();
+    window.scrollTo(0, 0);
+  }
+  function stopTimer() {
+    if (S.examTick) { clearInterval(S.examTick); S.examTick = null; }
+  }
+  function startTimer() {
+    S.examTick = setInterval(function () {
+      if (S.view !== "exam") { stopTimer(); return; }
+      if (S.eGraded) { stopTimer(); return; }
+      S.eLeft--;
+      if (S.eLeft <= 0) { S.eLeft = 0; stopTimer(); gradeExam(); return; }
+      var el = document.getElementById("etimer");
+      if (el) el.textContent = fmtTime(S.eLeft);
+    }, 1000);
+  }
+  function fmtTime(s) {
+    var m = Math.floor(s / 60), r = s % 60;
+    return arNum(m) + ":" + (r < 10 ? "٠" : "") + arNum(r);
+  }
+
+  function eKey(si, ii) { return si + ":" + ii; }
+
+  function eFill(si, ii, item, graded) {
+    var k = eKey(si, ii), v = S.eAns[k] || "";
+    var ok = eOk(item, v);
+    var cls = graded ? (ok ? " ok" : " no") : "";
+    return '<div class="eline' + cls + '"><input class="einput" data-ek="' + k + '" value="' + esc(v) + '"' +
+      (graded ? " disabled" : "") + ' placeholder="اكتب الإجابة">' +
+      (graded ? '<span class="emark">' + (ok ? "✓" : "✗") + '</span>' : '') + '</div>';
+  }
+  function eWhy(item, graded) {
+    if (!graded) return "";
+    var ans = item.a && item.a.length ? item.a[0] : (item.model || "");
+    return '<div class="ewhy"><b>الإجابة: ' + esc(ans) + '</b>' + (item.why ? '<span>' + esc(item.why) + '</span>' : "") + '</div>';
+  }
+  function eSelfRow(si, ii, item) {
+    var k = eKey(si, ii);
+    var st = S.eSelf[k];
+    return '<div class="eself"><div class="emodel"><b>الإجابة النموذجية</b><span>' + esc(item.model || "") + '</span></div>' +
+      (item.why ? '<div class="ewhy"><span>' + esc(item.why) + '</span></div>' : "") +
+      '<div class="eselfbtns"><button class="mini' + (st === true ? " on" : "") + '" data-act="eself" data-ek="' + k + '" data-v="1">صح ✓</button>' +
+      '<button class="mini no' + (st === false ? " on" : "") + '" data-act="eself" data-ek="' + k + '" data-v="0">غلط ✗</button></div></div>';
+  }
+
+  function renderExam() {
+    var m = eModel(S.examId);
+    if (!m) { renderExams(); return; }
+    var graded = S.eGraded;
+
+    var html = '<div class="topbar"><div class="topbar-row">' +
+      '<button class="icon-btn" data-act="eclose">‹ رجوع</button>' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div><div class="sub">موديل ' + arNum(m.n) + '</div></div>' +
+      '<span class="timerpill" id="etimer">' + fmtTime(S.eLeft) + '</span></div></div>';
+
+    if (graded) html += eResultPanel(m);
+
+    m.sections.forEach(function (s, si) {
+      html += '<div class="panel esec"><h3>' + arNum(si + 1) + '. ' + esc(s.title) + '</h3>';
+      if (s.t === "listen") {
+        html += '<div class="audiobox"><button class="btn sm" data-act="eplay">▶ اسمع</button>' +
+          '<button class="btn ghost sm" data-act="escript">شوف السكريبت</button></div>';
+        if (S.eShowScript) html += '<div class="scriptbox">' + esc(m.script) + '</div>';
+        s.items.forEach(function (it, ii) {
+          html += '<div class="eitem"><div class="eq">' + arNum(ii + 1) + ". " + eBlankHTML(it.q) + '</div>' + eFill(si, ii, it, graded) + eWhy(it, graded) + '</div>';
+        });
+      } else if (s.t === "mcq") {
+        s.items.forEach(function (it, ii) {
+          html += '<div class="eitem"><div class="eq">' + arNum(ii + 1) + ". " + eBlankHTML(it.q) + '</div>' +
+            '<div class="opts">';
+          var letters = ["a", "b", "c", "d"];
+          it.o.forEach(function (opt, oi) {
+            var cls = "opt";
+            var mk = "";
+            var picked = S.eAns[eKey(si, ii)] === oi;
+            if (graded) {
+              if (oi === it.a) { cls += " ok"; mk = "✓"; }
+              else if (picked) { cls += " no"; mk = "✕"; }
+              else cls += " dim";
+            } else if (picked) { cls += " picked"; }
+            html += '<button class="' + cls + '" data-act="emcq" data-ek="' + eKey(si, ii) + '" data-i="' + oi + '"' + (graded ? " disabled" : "") + '>' +
+              '<span class="lt">' + letters[oi] + '</span><span class="ov">' + esc(opt) + '</span><span class="mk">' + mk + '</span></button>';
+          });
+          html += '</div>' + eWhy(it, graded) + '</div>';
+        });
+      } else if (s.t === "box") {
+        html += '<div class="wordbox">' + s.box.map(function (w) { return '<span class="kw">' + esc(w) + '</span>'; }).join("") + '</div>';
+        html += '<div class="passage">';
+        var parts = s.text.split(/(\{\d+\})/);
+        var n = 0;
+        parts.forEach(function (p) {
+          if (/^\{\d+\}$/.test(p)) {
+            var ii = n++;
+            var v = S.eAns[eKey(si, ii)] || "";
+            var ok = eOk(s.items[ii], v);
+            var cls = graded ? (ok ? " ok" : " no") : "";
+            html += '<input class="einput inline' + cls + '" data-ek="' + eKey(si, ii) + '" value="' + esc(v) + '"' + (graded ? " disabled" : "") + '>';
+          } else html += esc(p);
+        });
+        html += '</div>';
+        if (graded) {
+          s.items.forEach(function (it, ii) {
+            html += '<div class="ewhy"><b>' + arNum(ii + 1) + ". " + esc(it.a[0]) + '</b><span>' + esc(it.why) + '</span></div>';
+          });
+        }
+      } else if (s.t === "passage") {
+        html += '<div class="passage">' + esc(s.text) + '</div>';
+        (s.mcq || []).forEach(function (it, ii) {
+          var key = eKey(si, "m" + ii);
+          html += '<div class="eitem"><div class="eq">' + esc(it.q) + '</div><div class="opts">';
+          var letters = ["a", "b", "c", "d"];
+          it.o.forEach(function (opt, oi) {
+            var cls = "opt", mk = "";
+            var picked = S.eAns[key] === oi;
+            if (graded) {
+              if (oi === it.a) { cls += " ok"; mk = "✓"; }
+              else if (picked) { cls += " no"; mk = "✕"; }
+              else cls += " dim";
+            } else if (picked) { cls += " picked"; }
+            html += '<button class="' + cls + '" data-act="emcq" data-ek="' + key + '" data-i="' + oi + '"' + (graded ? " disabled" : "") + '>' +
+              '<span class="lt">' + letters[oi] + '</span><span class="ov">' + esc(opt) + '</span><span class="mk">' + mk + '</span></button>';
+          });
+          html += '</div>' + eWhy(it, graded) + '</div>';
+        });
+        (s.open || []).forEach(function (it, ii) {
+          var key = eKey(si, "o" + ii);
+          html += '<div class="eitem"><div class="eq">' + esc(it.q) + '</div>' +
+            '<textarea class="earea" data-ek="' + key + '"' + (graded ? " disabled" : "") + '>' + esc(S.eAns[key] || "") + '</textarea>' +
+            (graded ? eSelfRow(si, "o" + ii, it) : "") + '</div>';
+        });
+      } else if (s.t === "open" || s.t === "rewrite") {
+        s.items.forEach(function (it, ii) {
+          var key = eKey(si, ii);
+          html += '<div class="eitem"><div class="eq">' + arNum(ii + 1) + ". " + esc(it.q) + '</div>' +
+            '<textarea class="earea short" data-ek="' + key + '"' + (graded ? " disabled" : "") + '>' + esc(S.eAns[key] || "") + '</textarea>' +
+            (graded ? eSelfRow(si, ii, it) : "") + '</div>';
+        });
+      } else if (s.t === "dialogue") {
+        if (s.intro) html += '<p class="hintline">' + esc(s.intro) + '</p>';
+        html += '<div class="dlg">';
+        var di = 0;
+        s.lines.forEach(function (ln) {
+          var who = ln[0], txt = ln[1];
+          if (/\{\d+\}/.test(txt)) {
+            var ii = di++;
+            var k = eKey(si, ii);
+            var it = s.items[ii];
+            if (graded) {
+              var ok = S.eSelf[k] === true;
+              html += '<div class="dline"><span class="who">' + esc(who) + ':</span><div class="dtx">' +
+                '<div class="dans' + (ok ? " ok" : "") + '">' + esc(S.eAns[k] || "—") + '</div>' + eSelfRow(si, ii, it) + '</div></div>';
+            } else {
+              html += '<div class="dline"><span class="who">' + esc(who) + ':</span>' +
+                '<input class="einput" data-ek="' + k + '" value="' + esc(S.eAns[k] || "") + '" placeholder="اكتب الجملة">' + '</div>';
+            }
+          } else {
+            html += '<div class="dline"><span class="who">' + esc(who) + ':</span><div class="dtx">' + esc(txt) + '</div></div>';
+          }
+        });
+        html += '</div>';
+      } else if (s.t === "writing") {
+        html += '<p class="hintline">' + esc(s.prompt || "") + '</p>';
+        if (s.to) html += '<div class="emailhead">To: <b>' + esc(s.to) + '</b> — From: <b>' + esc(s.from) + '</b></div>';
+        html += '<textarea class="earea tall" data-ek="' + eKey(si, 0) + '"' + (graded ? " disabled" : "") + '>' + esc(S.eAns[eKey(si, 0)] || "") + '</textarea>';
+        if (graded) {
+          html += '<div class="eself"><div class="emodel"><b>الموديل (نموذج إجابة)</b><span>' + esc(s.model) + '</span></div>' +
+            (s.why ? '<div class="ewhy"><span>' + esc(s.why) + '</span></div>' : "") +
+            '<div class="eselfbtns"><button class="mini' + (S.eSelf[eKey(si, 0)] === true ? " on" : "") + '" data-act="eself" data-ek="' + eKey(si, 0) + '" data-v="1">صح ✓</button>' +
+            '<button class="mini no' + (S.eSelf[eKey(si, 0)] === false ? " on" : "") + '" data-act="eself" data-ek="' + eKey(si, 0) + '" data-v="0">غلط ✗</button></div></div>';
+        }
+      }
+      html += '</div>';
+    });
+
+    document.getElementById("app").innerHTML = html;
+    document.getElementById("bottombar").innerHTML = graded
+      ? '<div class="inner"><button class="btn" data-act="eclose">كل الامتحانات ›</button>' +
+        '<button class="btn ghost" data-act="eagain" data-id="' + m.id + '">أعد الامتحان</button></div>'
+      : '<div class="inner"><button class="btn gold" data-act="egrade">صحح الامتحان ✓</button></div>';
+  }
+
+  function eScore(m) {
+    var total = 0, got = 0;
+    m.sections.forEach(function (s, si) {
+      function add(item, key, self) {
+        total++;
+        if (self) { if (S.eSelf[key] === true) got++; }
+        else if (eOk(item, S.eAns[key])) got++;
+      }
+      if (s.t === "listen" || s.t === "mcq" || s.t === "rewrite" || s.t === "open") {
+        s.items.forEach(function (it, ii) { add(it, eKey(si, ii), s.t === "open" || s.t === "rewrite"); });
+      } else if (s.t === "box") {
+        s.items.forEach(function (it, ii) { add(it, eKey(si, ii), false); });
+      } else if (s.t === "passage") {
+        (s.mcq || []).forEach(function (it, ii) { add(it, eKey(si, "m" + ii), false); });
+        (s.open || []).forEach(function (it, ii) { add(it, eKey(si, "o" + ii), true); });
+      } else if (s.t === "dialogue") {
+        s.items.forEach(function (it, ii) { add(it, eKey(si, ii), true); });
+      } else if (s.t === "writing") {
+        total++;
+        if (S.eSelf[eKey(si, 0)] === true) got++;
+      }
+    });
+    return { got: got, total: total };
+  }
+
+  function eResultPanel(m) {
+    var sc = eScore(m);
+    var p = pct(sc.got, sc.total);
+    var pr = praise(p);
+    return '<div class="scorehero ' + pr.cls + '"><div class="big">' + arNum(sc.got) + ' / ' + arNum(sc.total) + '</div>' +
+      '<div class="p">' + arNum(p) + '%</div><div class="t">' + pr.t + '</div><div class="d">' + pr.d + '</div></div>' +
+      '<div class="note">الأسئلة المكتوبة بتتصحح بنفسك: بص على الإجابة النموذجية واضغط صح أو غلط.</div>';
+  }
+
+  function gradeExam() {
+    S.eGraded = true;
+    stopTimer();
+    var m = eModel(S.examId);
+    var sc = eScore(m);
+    var prev = S.eBest[m.id];
+    if (!prev || sc.got > prev.score) { S.eBest[m.id] = { score: sc.got, total: sc.total }; cSave(); }
+    render();
+    window.scrollTo(0, 0);
+  }
+
   /* ---------- الرندر ---------- */
   function render() {
     if (S.view === "home") renderHome();
@@ -755,6 +1077,8 @@
     else if (S.view === "choose") renderChoose();
     else if (S.view === "chooseQuiz") renderQuiz();
     else if (S.view === "chooseStudy") renderStudy();
+    else if (S.view === "exams") renderExams();
+    else if (S.view === "exam") renderExam();
     else renderTopic();
   }
 
@@ -785,6 +1109,11 @@
     var parts = h.split("/");
     if (parts[0] === "map") { S.view = "map"; render(); return; }
     if (parts[0] === "paragraphs") { S.view = "paragraphs"; render(); return; }
+    if (parts[0] === "exams") { stopTimer(); S.view = "exams"; render(); return; }
+    if (parts[0] === "exam" && parts[1]) {
+      if (S.view !== "exam" || S.examId !== parts[1]) { openExam(parts[1]); return; }
+      S.view = "exam"; render(); return;
+    }
     if (parts[0] === "choose") {
       if (parts[1] === "q" && parts[2]) {
         var uq = parts[2];
@@ -816,6 +1145,29 @@
 
     if (act === "home") { location.hash = ""; S.view = "home"; render(); window.scrollTo(0, 0); return; }
     if (act === "sec-choose") { location.hash = "#/choose"; return; }
+    if (act === "sec-exams") { location.hash = "#/exams"; return; }
+    if (act === "eopen") { location.hash = "#/exam/" + el.getAttribute("data-id"); openExam(el.getAttribute("data-id")); return; }
+    if (act === "eclose") { stopTimer(); location.hash = "#/exams"; return; }
+    if (act === "eagain") { openExam(el.getAttribute("data-id")); return; }
+    if (act === "egrade") { gradeExam(); return; }
+    if (act === "emcq") {
+      if (S.eGraded) return;
+      S.eAns[el.getAttribute("data-ek")] = parseInt(el.getAttribute("data-i"), 10);
+      render();
+      return;
+    }
+    if (act === "eself") {
+      var sk = el.getAttribute("data-ek");
+      S.eSelf[sk] = el.getAttribute("data-v") === "1";
+      render();
+      return;
+    }
+    if (act === "escript") { S.eShowScript = !S.eShowScript; render(); return; }
+    if (act === "eplay") {
+      var mm = eModel(S.examId);
+      if (mm && mm.script) speak(mm.script);
+      return;
+    }
     if (act === "sec-para") { location.hash = "#/paragraphs"; return; }
     if (act === "cstart") {
       var uq = el.getAttribute("data-u") || "all";
@@ -970,6 +1322,14 @@
       location.hash = "#/paragraphs";
       return;
     }
+  });
+
+  document.addEventListener("input", function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var k = el.getAttribute("data-ek");
+    if (!k) return;
+    S.eAns[k] = el.value;
   });
 
   /* ---------- بداية ---------- */

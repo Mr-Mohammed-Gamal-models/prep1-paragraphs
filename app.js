@@ -46,7 +46,14 @@
     writing: {},
     done: {},
     builds: {},
-    steps: {}
+    steps: {},
+    cUnit: null,
+    cQ: [],
+    cIdx: 0,
+    cAnswers: {},
+    cDone: false,
+    cBest: {},
+    cSeen: {}
   };
 
   /* ---------- تخزين ---------- */
@@ -60,11 +67,22 @@
       S.builds = o.builds || {};
       S.steps = o.steps || {};
     } catch (e) {}
+    try {
+      var raw2 = localStorage.getItem("p1c.v1");
+      if (raw2) {
+        var o2 = JSON.parse(raw2);
+        S.cBest = o2.best || {};
+        S.cSeen = o2.seen || {};
+      }
+    } catch (e) {}
   }
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({ writing: S.writing, done: S.done, builds: S.builds, steps: S.steps }));
     } catch (e) {}
+  }
+  function cSave() {
+    try { localStorage.setItem("p1c.v1", JSON.stringify({ best: S.cBest, seen: S.cSeen })); } catch (e) {}
   }
 
   /* ---------- أدوات ---------- */
@@ -145,12 +163,13 @@
     el.innerHTML = list.length ? list.map(topicCard).join("") : '<div class="empty">مفيش براجراف بالاسم ده. جرب كلمة تانية.</div>';
   }
 
-  function renderHome() {
+  function renderParagraphs() {
     var total = D.topics.length;
     var doneCount = Object.keys(S.done).length;
     var html = "";
 
     html += '<div class="topbar"><div class="topbar-row">' +
+      '<button class="icon-btn" data-act="home">‹ الأقسام</button>' +
       '<div><div class="brand">Mr. Mohammed Gamal</div>' +
       '<div class="sub">براجرافات ' + esc(D.grade) + "</div></div>" +
       '<button class="icon-btn" data-act="map">🗺️ خريطة السؤال</button>' +
@@ -402,9 +421,9 @@
 
     html += '<div class="topbar"><div class="topbar-row">' +
       '<div><div class="brand">Mr. Mohammed Gamal</div><div class="sub">' + esc(D.grade) + "</div></div>" +
-      '<button class="icon-btn" data-act="home">‹ كل البراجرافات</button></div></div>';
+      '<button class="icon-btn" data-act="sec-para">‹ كل البراجرافات</button></div></div>';
 
-    html += '<div class="backbar"><button class="back" data-act="home">‹</button><div class="titlebox">' +
+    html += '<div class="backbar"><button class="back" data-act="sec-para">‹</button><div class="titlebox">' +
       '<div class="k">' + (tp.kind === "email" ? "إيميل" : tp.kind === "bio" ? "سيرة / منشور" : "براجراف " + arNum(tp.n)) + "</div>" +
       "<h1>" + esc(tp.ar) + '</h1><div class="en">' + esc(tp.en) + "</div></div></div>";
 
@@ -493,10 +512,249 @@
     if (dc) dc.classList.toggle("show", allOk);
   }
 
+  /* ---------- قسم الاختيار من متعدد ---------- */
+  var C = window.P1C || { units: [], q: [] };
+
+  function cQs(unit) {
+    return C.q.filter(function (q) { return unit === "all" || q.u === unit; });
+  }
+  function unitById(id) {
+    for (var i = 0; i < C.units.length; i++) if (C.units[i].id === id) return C.units[i];
+    return null;
+  }
+  function blankHTML(t) {
+    return esc(t).replace(/\.{3,}/g, '<span class="bl"></span>');
+  }
+  function seenCount() { return Object.keys(S.cSeen).length; }
+  function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
+  function praise(p) {
+    if (p >= 90) return { t: "ممتاز جدًا 🎉", d: "مستواك عالي خالص. كمّل كده وانت جاهز للامتحان.", cls: "good" };
+    if (p >= 75) return { t: "شغل حلو 👏", d: "أداء قوي. راجع الغلطات اللي تحت وتبقى تمام.", cls: "good" };
+    if (p >= 50) return { t: "كويس، بس محتاج شوية 💪", d: "شوف شرح الغلطات، وبعدها جرب تاني.", cls: "mid" };
+    return { t: "محتاج ترجع للدرس تاني", d: "متزعلش — ذاكر الأسئلة في وضع (ذاكر) الأول وجرب بعدها.", cls: "low" };
+  }
+  function cBestOf(unit) {
+    var b = S.cBest[unit];
+    if (!b) return "";
+    return arNum(b.score) + " / " + arNum(b.total);
+  }
+
+  /* --- الأقسام (الرئيسية) --- */
+  function renderHome() {
+    var seen = seenCount();
+    var html = '<div class="topbar"><div class="topbar-row">' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div>' +
+      '<div class="sub">مراجعة ' + esc(D.grade) + '</div></div>' +
+      '</div></div>';
+
+    html += '<div class="hero"><h1>مراجعة أولى إعدادي</h1>' +
+      '<p>اختار القسم اللي عايز تذاكره. كل قسم لوحده، ونتيجتك محفوظة على جهازك.</p>' +
+      '<div class="stats"><span class="stat">' + arNum(C.q.length) + ' سؤال اختيار</span>' +
+      '<span class="stat gold">' + arNum(D.topics.length) + ' براجراف</span>' +
+      '<span class="stat">' + arNum(seen) + ' سؤال حليته</span></div></div>';
+
+    html += '<div class="seclist">';
+    html += '<button class="seccard" data-act="sec-choose">' +
+      '<span class="sicon">📝</span>' +
+      '<span class="stx"><span class="sar">اختيار من متعدد — Choose</span>' +
+      '<span class="sen">Multiple choice</span>' +
+      '<span class="smeta">' + arNum(C.q.length) + ' سؤال · ' + arNum(C.units.length) + ' وحدات · تصحيح فوري وشرح لكل سؤال</span></span>' +
+      '<span class="arrow">‹</span></button>';
+    html += '<button class="seccard" data-act="sec-para">' +
+      '<span class="sicon">✍️</span>' +
+      '<span class="stx"><span class="sar">البراجرافات — Writing</span>' +
+      '<span class="sen">Paragraph writing</span>' +
+      '<span class="smeta">' + arNum(D.topics.length) + ' موضوع · فيديو شرح + hints + موديل لكل براجراف</span></span>' +
+      '<span class="arrow">‹</span></button>';
+    html += '<div class="seccard soon"><span class="sicon">➕</span>' +
+      '<span class="stx"><span class="sar">قسم جديد</span><span class="smeta">هيضاف قريب بأمرك يا مستر.</span></span></div>';
+    html += '</div>';
+
+    html += '<div class="foot">اتعمل لطلاب <b>Mr. Mohammed Gamal</b> — ' + esc(D.grade) + '</div>';
+
+    document.getElementById("app").innerHTML = html;
+    document.getElementById("bottombar").innerHTML = "";
+  }
+
+  /* --- قسم الـ Choose --- */
+  function renderChoose() {
+    var seen = seenCount();
+    var html = '<div class="topbar"><div class="topbar-row">' +
+      '<button class="icon-btn" data-act="home">‹ الأقسام</button>' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div>' +
+      '<div class="sub">اختيار من متعدد — Choose</div></div>' +
+      '<span style="width:34px"></span></div></div>';
+
+    html += '<div class="hero"><h1>اختبر نفسك في الـ Choose</h1>' +
+      '<p>اختار وحدة أو حل المنهج كله. تختار الإجابة، تعرف صح ولا غلط على طول، وتشوف السبب.</p>' +
+      '<div class="stats"><span class="stat">' + arNum(C.q.length) + ' سؤال</span>' +
+      '<span class="stat gold">' + arNum(seen) + ' حليتهم صح</span>' +
+      '<span class="stat">' + arNum(C.units.length) + ' وحدات</span></div></div>';
+
+    html += '<button class="btn bigbtn" data-act="cstart" data-u="all">اختبر نفسك في كل المنهج (' + arNum(C.q.length) + ')</button>';
+
+    html += '<div class="ulist">';
+    C.units.forEach(function (u) {
+      var qs = cQs(u.id);
+      var best = cBestOf(u.id);
+      html += '<div class="ucard">' +
+        '<div class="uhead"><span class="ubadge">' + arNum(qs.length) + '</span>' +
+        '<span class="utx"><b>' + esc(u.label) + '</b><small>' + esc(u.en) + ' · أسئلة ' + esc(u.range) + '</small></span>' +
+        (best ? '<span class="ubest">أحسن نتيجة ' + best + '</span>' : '') +
+        '</div>' +
+        '<div class="uacts"><button class="btn sm" data-act="cstart" data-u="' + u.id + '">اختبر نفسك</button>' +
+        '<button class="btn ghost sm" data-act="cstudy" data-u="' + u.id + '">ذاكر الأسئلة</button></div>' +
+        '</div>';
+    });
+    html += '</div>';
+
+    html += '<div class="note">أسئلة الوحدة الأولى (١–١٨) هتنزل هنا أول ما توصلني.</div>';
+    html += '<div class="foot">اتعمل لطلاب <b>Mr. Mohammed Gamal</b> — ' + esc(D.grade) + '</div>';
+
+    document.getElementById("app").innerHTML = html;
+    document.getElementById("bottombar").innerHTML = "";
+  }
+
+  function startQuiz(unit) {
+    S.cUnit = unit;
+    S.cQ = cQs(unit);
+    S.cIdx = 0;
+    S.cAnswers = {};
+    S.cDone = false;
+    S.view = "chooseQuiz";
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function quizScore() {
+    var n = 0;
+    S.cQ.forEach(function (q) { if (S.cAnswers[q.n] === q.a) n++; });
+    return n;
+  }
+
+  function renderQuiz() {
+    if (!S.cQ.length) { renderChoose(); return; }
+    if (S.cDone) { renderQuizResult(); return; }
+
+    var q = S.cQ[S.cIdx];
+    var picked = S.cAnswers[q.n];
+    var answered = picked !== undefined;
+    var u = unitById(S.cUnit);
+    var uName = S.cUnit === "all" ? "كل المنهج" : (u ? u.label : "");
+
+    var html = '<div class="topbar"><div class="topbar-row">' +
+      '<button class="icon-btn" data-act="cback">‹ رجوع</button>' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div>' +
+      '<div class="sub">' + esc(uName) + ' · سؤال ' + arNum(S.cIdx + 1) + ' من ' + arNum(S.cQ.length) + '</div></div>' +
+      '<span class="scorepill">✓ ' + arNum(quizScore()) + '</span></div></div>';
+
+    html += '<div class="pbar"><span style="width:' + pct(S.cIdx + (answered ? 1 : 0), S.cQ.length) + '%"></span></div>';
+
+    html += '<div class="qbox"><div class="qhead"><span class="qn">' + arNum(q.n) + '</span>' +
+      '<span class="qlbl">اختار الإجابة الصح</span></div>' +
+      '<div class="qtext">' + blankHTML(q.t) + '</div></div>';
+
+    html += '<div class="opts">';
+    var letters = ["a", "b", "c", "d"];
+    q.o.forEach(function (opt, i) {
+      var cls = "opt";
+      var mark = "";
+      if (answered) {
+        if (i === q.a) { cls += " ok"; mark = "✓"; }
+        else if (i === picked) { cls += " no"; mark = "✕"; }
+        else cls += " dim";
+      }
+      html += '<button class="' + cls + '" data-act="cpick" data-i="' + i + '"' + (answered ? ' disabled' : '') + '>' +
+        '<span class="lt">' + letters[i] + '</span>' +
+        '<span class="ov">' + esc(opt) + '</span>' +
+        '<span class="mk">' + mark + '</span></button>';
+    });
+    html += '</div>';
+
+    if (answered) {
+      html += '<div class="reason ' + (picked === q.a ? 'ok' : 'no') + '">' +
+        '<b>' + (picked === q.a ? 'صح ✓' : 'الاجابة الصح: ' + esc(q.o[q.a])) + '</b>' +
+        '<span>' + esc(q.w) + '</span></div>';
+    }
+
+    document.getElementById("app").innerHTML = html;
+
+    var isLast = S.cIdx === S.cQ.length - 1;
+    document.getElementById("bottombar").innerHTML = answered
+      ? '<div class="inner"><button class="btn" data-act="cnext">' + (isLast ? 'شوف النتيجة' : 'التالي ›') + '</button></div>'
+      : '<div class="inner"><button class="btn ghost" data-act="cback">‹ وقف ورجّع للوحدات</button></div>';
+  }
+
+  function renderQuizResult() {
+    var score = quizScore();
+    var total = S.cQ.length;
+    var p = pct(score, total);
+    var pr = praise(p);
+    var u = unitById(S.cUnit);
+    var uName = S.cUnit === "all" ? "كل المنهج" : (u ? u.label : "");
+
+    var html = '<div class="topbar"><div class="topbar-row">' +
+      '<button class="icon-btn" data-act="cback">‹ رجوع</button>' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div><div class="sub">نتيجتك — ' + esc(uName) + '</div></div>' +
+      '<span style="width:34px"></span></div></div>';
+
+    html += '<div class="scorehero ' + pr.cls + '">' +
+      '<div class="big">' + arNum(score) + ' / ' + arNum(total) + '</div>' +
+      '<div class="p">' + arNum(p) + '%</div>' +
+      '<div class="t">' + pr.t + '</div><div class="d">' + pr.d + '</div></div>';
+
+    var wrong = S.cQ.filter(function (q) { return S.cAnswers[q.n] !== q.a; });
+    if (wrong.length) {
+      html += '<div class="panel"><h3>راجع الغلطات (' + arNum(wrong.length) + ')</h3>' +
+        '<p class="hintline">كل سؤال غلطت فيه، مع الإجابة الصح والسبب.</p><div class="wronglist">';
+      wrong.forEach(function (q) {
+        html += '<div class="witem"><div class="wq"><span class="qn">' + arNum(q.n) + '</span>' + blankHTML(q.t) + '</div>' +
+          '<div class="wa">✓ ' + esc(q.o[q.a]) + '</div>' +
+          '<div class="ww">' + esc(q.w) + '</div></div>';
+      });
+      html += '</div></div>';
+    } else {
+      html += '<div class="panel"><h3>مفيش ولا غلطة 🏆</h3><p class="hintline">كل الأسئلة صح. برافو يا بطل.</p></div>';
+    }
+
+    document.getElementById("app").innerHTML = html;
+    document.getElementById("bottombar").innerHTML = '<div class="inner">' +
+      '<button class="btn ghost" data-act="cstart" data-u="' + S.cUnit + '">أعد الاختبار</button>' +
+      '<button class="btn" data-act="cback">الوحدات ›</button></div>';
+    window.scrollTo(0, 0);
+  }
+
+  function renderStudy() {
+    var qs = cQs(S.cUnit);
+    var u = unitById(S.cUnit);
+    var uName = S.cUnit === "all" ? "كل المنهج" : (u ? u.label : "");
+    var html = '<div class="topbar"><div class="topbar-row">' +
+      '<button class="icon-btn" data-act="cback">‹ رجوع</button>' +
+      '<div><div class="brand">Mr. Mohammed Gamal</div><div class="sub">ذاكر — ' + esc(uName) + '</div></div>' +
+      '<span style="width:34px"></span></div></div>';
+
+    html += '<div class="hero"><h1>ذاكر الأسئلة</h1><p>الإجابة الصح ملوّنة بالأخضر ومعاها السبب. اقرأهم وبعدها ادخل اختبر نفسك.</p></div>';
+
+    html += '<div class="studylist">';
+    qs.forEach(function (q) {
+      html += '<div class="sitem"><div class="wq"><span class="qn">' + arNum(q.n) + '</span>' + blankHTML(q.t) + '</div>' +
+        '<div class="wa">✓ ' + esc(q.o[q.a]) + '</div>' +
+        '<div class="ww">' + esc(q.w) + '</div></div>';
+    });
+    html += '</div>';
+
+    document.getElementById("app").innerHTML = html;
+    document.getElementById("bottombar").innerHTML = '<div class="inner"><button class="btn" data-act="cstart" data-u="' + S.cUnit + '">اختبر نفسك في ' + arNum(qs.length) + ' سؤال</button></div>';
+    window.scrollTo(0, 0);
+  }
   /* ---------- الرندر ---------- */
   function render() {
     if (S.view === "home") renderHome();
+    else if (S.view === "paragraphs") renderParagraphs();
     else if (S.view === "map") renderMap();
+    else if (S.view === "choose") renderChoose();
+    else if (S.view === "chooseQuiz") renderQuiz();
+    else if (S.view === "chooseStudy") renderStudy();
     else renderTopic();
   }
 
@@ -526,6 +784,19 @@
     var h = (location.hash || "").replace(/^#\/?/, "");
     var parts = h.split("/");
     if (parts[0] === "map") { S.view = "map"; render(); return; }
+    if (parts[0] === "paragraphs") { S.view = "paragraphs"; render(); return; }
+    if (parts[0] === "choose") {
+      if (parts[1] === "q" && parts[2]) {
+        var uq = parts[2];
+        if (S.view !== "chooseQuiz" || S.cUnit !== uq) { startQuiz(uq); return; }
+        S.view = "chooseQuiz"; render(); return;
+      }
+      if (parts[1] === "s" && parts[2]) {
+        S.cUnit = parts[2];
+        S.view = "chooseStudy"; render(); return;
+      }
+      S.view = "choose"; render(); return;
+    }
     if (parts[0] === "t" && parts[1]) {
       var id = parts[1];
       var step = parseInt(parts[2] || "0", 10);
@@ -544,11 +815,42 @@
     var tp = topic();
 
     if (act === "home") { location.hash = ""; S.view = "home"; render(); window.scrollTo(0, 0); return; }
+    if (act === "sec-choose") { location.hash = "#/choose"; return; }
+    if (act === "sec-para") { location.hash = "#/paragraphs"; return; }
+    if (act === "cstart") {
+      var uq = el.getAttribute("data-u") || "all";
+      location.hash = "#/choose/q/" + uq;
+      startQuiz(uq);
+      return;
+    }
+    if (act === "cstudy") { location.hash = "#/choose/s/" + (el.getAttribute("data-u") || "all"); return; }
+    if (act === "cpick") {
+      var qi = parseInt(el.getAttribute("data-i"), 10);
+      var qq = S.cQ[S.cIdx];
+      if (!qq || S.cAnswers[qq.n] !== undefined) return;
+      S.cAnswers[qq.n] = qi;
+      if (qi === qq.a) {
+        S.cSeen[qq.n] = true;
+        cSave();
+      }
+      render();
+      return;
+    }
+    if (act === "cnext") {
+      if (S.cIdx < S.cQ.length - 1) { S.cIdx++; render(); window.scrollTo(0, 0); return; }
+      S.cDone = true;
+      var sc = quizScore();
+      var prev = S.cBest[S.cUnit];
+      if (!prev || sc > prev.score) { S.cBest[S.cUnit] = { score: sc, total: S.cQ.length }; cSave(); }
+      render();
+      return;
+    }
+    if (act === "cback") { location.hash = "#/choose"; return; }
     if (act === "map") { location.hash = "#/map"; S.view = "map"; render(); window.scrollTo(0, 0); return; }
     if (act === "open") { location.hash = "#/t/" + el.getAttribute("data-id") + "/1"; openTopic(el.getAttribute("data-id")); return; }
     if (act === "unit") {
       S.unit = el.getAttribute("data-unit");
-      renderHome();
+      renderParagraphs();
       return;
     }
     if (act === "step") {
@@ -665,9 +967,7 @@
       S.done[tp.id] = true;
       save();
       alert("تم الحفظ ✓ برافو يا بطل. تقدر ترجع للبراجراف في أي وقت.");
-      S.view = "home";
-      render();
-      window.scrollTo(0, 0);
+      location.hash = "#/paragraphs";
       return;
     }
   });

@@ -881,7 +881,7 @@
     return esc(t).replace(/\{(\d+)\}/g, '<span class="bl"></span>');
   }
 
-  var SHEET_URL = "";  /* يتحدد بعد نشر سكربت النتائج */
+  var SHEET_URL = "https://script.google.com/macros/s/AKfycbwyuEGhNrFz7PuFVILlJcGFFuEYo_sLfN5asFd0AwU1Zb5JP3kc1un-961nI1Ykayvj/exec";  /* يتحدد بعد نشر سكربت النتائج */
   var SITE_NAME = "Prep 1 - Model Exams";
 
   function postResult(payload) {

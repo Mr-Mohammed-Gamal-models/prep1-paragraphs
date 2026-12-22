@@ -769,17 +769,25 @@
     for (var i = 0; i < E.models.length; i++) if (E.models[i].id === id) return E.models[i];
     return null;
   }
-  function eTotal(m) {
+  function eItems(m) {
     var n = 0;
     m.sections.forEach(function (s) {
       if (s.t === "box" || s.t === "passage") {
         if (s.items) n += s.items.length;
         if (s.mcq) n += s.mcq.length;
         if (s.open) n += s.open.length;
-      } else if (s.t === "writing") n += 1;
+      } else if (s.t === "writing") n += 0;
       else if (s.items) n += s.items.length;
     });
     return n;
+  }
+  /* كل سؤال بدرجة، والكتابة بتاخد باقي الـ ٣٠ درجة */
+  function eWriteMark(m) {
+    var w = 30 - eItems(m);
+    return w < 1 ? 1 : w;
+  }
+  function eTotal(m) {
+    return eItems(m) + eWriteMark(m);
   }
   function norm(s) {
     return String(s == null ? "" : s).toLowerCase()
@@ -822,7 +830,7 @@
       var best = eBestOf(m.id);
       html += '<div class="ucard"><div class="uhead">' +
         '<span class="ubadge">' + arNum(m.n) + '</span>' +
-        '<span class="utx"><b>موديل ' + arNum(m.n) + '</b><small>' + arNum(eTotal(m)) + ' سؤال · ' + arNum(m.minutes) + ' دقيقة</small></span>' +
+        '<span class="utx"><b>موديل ' + arNum(m.n) + '</b><small>' + arNum(eTotal(m)) + ' درجة · ' + arNum(eItems(m)) + ' سؤال · ' + arNum(m.minutes) + ' دقيقة</small></span>' +
         (best ? '<span class="ubest">أحسن ' + best + '</span>' : '') + '</div>' +
         '<div class="uacts"><button class="btn sm" data-act="eopen" data-id="' + m.id + '">ابدأ الامتحان</button></div></div>';
     });
@@ -1032,18 +1040,20 @@
         if (self) { if (S.eSelf[key] === true) got++; }
         else if (eOk(item, S.eAns[key])) got++;
       }
-      if (s.t === "listen" || s.t === "mcq" || s.t === "rewrite" || s.t === "open") {
+      if (s.t === "mcq") {
+        s.items.forEach(function (it, ii) { total++; if (S.eAns[eKey(si, ii)] === it.a) got++; });
+      } else if (s.t === "listen" || s.t === "rewrite" || s.t === "open") {
         s.items.forEach(function (it, ii) { add(it, eKey(si, ii), s.t === "open" || s.t === "rewrite"); });
       } else if (s.t === "box") {
         s.items.forEach(function (it, ii) { add(it, eKey(si, ii), false); });
       } else if (s.t === "passage") {
-        (s.mcq || []).forEach(function (it, ii) { add(it, eKey(si, "m" + ii), false); });
+        (s.mcq || []).forEach(function (it, ii) { total++; if (S.eAns[eKey(si, "m" + ii)] === it.a) got++; });
         (s.open || []).forEach(function (it, ii) { add(it, eKey(si, "o" + ii), true); });
       } else if (s.t === "dialogue") {
         s.items.forEach(function (it, ii) { add(it, eKey(si, ii), true); });
       } else if (s.t === "writing") {
-        total++;
-        if (S.eSelf[eKey(si, 0)] === true) got++;
+        total += eWriteMark(m);
+        if (S.eSelf[eKey(si, 0)] === true) got += eWriteMark(m);
       }
     });
     return { got: got, total: total };

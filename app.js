@@ -811,14 +811,28 @@
   }
   function norm(s) {
     return String(s == null ? "" : s).toLowerCase()
-      .replace(/[.,!?;:"'’‘“”()\[\]]/g, " ")
+      .replace(/[.,!?;:"'’‘“”()\[\]\/_]/g, " ")
       .replace(/\s+/g, " ").trim();
+  }
+  /* الإجابة المطلوبة تُقبل لو موجودة ككلمة جوه اللي الطالب كتبه */
+  function normForms(s) {
+    var a = norm(s);
+    return [a, a.replace(/-/g, ""), a.replace(/-/g, " ")];
   }
   function eOk(item, val) {
     if (val == null || String(val).trim() === "") return false;
     var list = item.a || [];
-    var v = norm(val);
-    for (var i = 0; i < list.length; i++) if (norm(list[i]) === v) return true;
+    var vs = normForms(val);
+    for (var i = 0; i < list.length; i++) {
+      var ws = normForms(list[i]);
+      for (var j = 0; j < ws.length; j++) {
+        var w = ws[j];
+        if (!w) continue;
+        for (var t = 0; t < vs.length; t++) {
+          if ((" " + vs[t] + " ").indexOf(" " + w + " ") > -1) return true;
+        }
+      }
+    }
     return false;
   }
   var STOPW = "a an the and or but to of in on at for with is are was were be been am do does did not no it its this that these those he she they we you i his her their our your my me him them us as by from about into than then so because if when while what which who whom how why where all any some more most very can could will would should must may might have has had also there here one two three his her".split(" ");

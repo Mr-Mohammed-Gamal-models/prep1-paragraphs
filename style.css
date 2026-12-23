@@ -483,3 +483,16 @@ body {
 
 .ct-txt,.ct-score,.ct-date,.ct-s,.ct-l,.ct-pres,.ct-top,.ct-sub,#cert h1{direction:ltr;unicode-bidi:isolate;text-align:center}
 .ct-txt b{display:block;margin-top:4px}
+
+/* ===== مربع الإجابة المكتوبة + التأكيد والقفل ===== */
+.eansbox { margin-top: 8px; background: #f4fbfa; border: 1.5px solid var(--teal-line); border-radius: 13px; padding: 9px 11px 10px; }
+.eanslabel { font-size: 12.5px; font-weight: 900; color: #0b5b54; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+.eanslabel::before { content: "✎"; font-size: 13px; color: var(--teal); }
+.eansbox .earea, .eansbox .einput { border-color: #9fd8cf; background: #fff; }
+.eansbox .earea.locked, .eansbox .einput.locked { background: #eef2f1; color: #4a5f5d; border-color: #cdd8d6; cursor: not-allowed; box-shadow: none; }
+.econfrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.ehint { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.eerr { margin-top: 6px; font-size: 12px; font-weight: 800; color: #b42318; background: #fdeaea; border-radius: 9px; padding: 6px 9px; }
+.elocked { margin-top: 8px; font-size: 12px; font-weight: 900; color: #7a5a00; background: var(--gold-soft); border: 1px solid #efd9a8; border-radius: 10px; padding: 6px 10px; }
+.emrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.emrow .btn:disabled { opacity: .45; }

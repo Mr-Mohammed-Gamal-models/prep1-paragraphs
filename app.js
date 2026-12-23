@@ -58,6 +58,8 @@
     eAns: {},
     eSelf: {},
     eMark: {},
+    eConf: {},
+    eShown: {},
     eSent: {},
     eSendState: {},
     studentName: "",
@@ -70,6 +72,7 @@
 
   /* ---------- تخزين ---------- */
   function load() {
+    wLoad();
     try {
       var raw = localStorage.getItem(STORE_KEY);
       if (!raw) return;
@@ -98,6 +101,18 @@
   function cSave() {
     try { localStorage.setItem("p1c.v1", JSON.stringify({ best: S.cBest, seen: S.cSeen, ebest: S.eBest })); } catch (e) {}
   }
+
+  /* ---------- الإجابات المكتوبة: تتأكد مرة واحدة وتتقفل ---------- */
+  var WKEY = "p1w.v1";
+  var W = {};
+  function wLoad() {
+    try { W = JSON.parse(localStorage.getItem(WKEY) || "{}") || {}; } catch (e) { W = {}; }
+  }
+  function wSave() {
+    try { localStorage.setItem(WKEY, JSON.stringify(W)); } catch (e) {}
+  }
+  function wRec(id, k) { var r = W[id]; return (r && r[k]) ? r[k] : null; }
+  function wSet(id, k, rec) { if (!W[id]) W[id] = {}; W[id][k] = rec; wSave(); }
 
   /* ---------- أدوات ---------- */
   function esc(s) {
@@ -941,6 +956,16 @@
     S.eAns = {};
     S.eSelf = {};
     S.eMark = {};
+    S.eConf = {};
+    S.eShown = {};
+    var savedW = W[id] || {};
+    Object.keys(savedW).forEach(function (wk) {
+      var wr = savedW[wk];
+      S.eAns[wk] = wr.v || "";
+      S.eMark[wk] = { got: wr.got || 0, max: wr.max || 1, cov: wr.cov || 0, wc: wr.wc || 0 };
+      S.eConf[wk] = true;
+      S.eShown[wk] = !!wr.shown;
+    });
     S.eSent = {};
     S.eSendState = {};
     S.eGraded = false;
@@ -971,35 +996,79 @@
 
   function eKey(si, ii) { return si + ":" + ii; }
 
-  function eFill(si, ii, item, graded) {
-    var k = eKey(si, ii), v = S.eAns[k] || "";
-    var ok = eOk(item, v);
-    var cls = graded ? (ok ? " ok" : " no") : "";
-    return '<div class="eline' + cls + '"><input class="einput" data-ek="' + k + '" value="' + esc(v) + '"' +
-      (graded ? " disabled" : "") + ' placeholder="اكتب الإجابة">' +
-      (graded ? '<span class="emark">' + (ok ? "✓" : "✗") + '</span>' : '') + '</div>';
+  function eItemByKey(sk) {
+    var mm = eModel(S.examId);
+    if (!mm) return null;
+    var found = null;
+    mm.sections.forEach(function (sec, si) {
+      if (sec.t === "writing" && sk === si + ":0") found = { model: sec.model, why: sec.why };
+      if (sec.items) sec.items.forEach(function (it, ii) { if (sk === si + ":" + ii) found = it; });
+      if (sec.open) sec.open.forEach(function (it, ii) { if (sk === si + ":o" + ii) found = it; });
+    });
+    return found;
   }
-  function eWhy(item, graded) {
-    if (!graded) return "";
-    var ans = item.a && item.a.length ? item.a[0] : (item.model || "");
-    return '<div class="ewhy"><b>الإجابة: ' + esc(ans) + '</b>' + (item.why ? '<span>' + esc(item.why) + '</span>' : "") + '</div>';
+  function eConfirmItem(key, item, kind, maxM) {
+    if (S.eConf[key]) return;
+    var val = (S.eAns[key] || "").trim();
+    var mk;
+    if (kind === "listen") mk = { got: eOk(item, val) ? maxM : 0, max: maxM, cov: 0, wc: wordsOf(val).length };
+    else mk = scoreWritten(item, val, kind, maxM);
+    S.eMark[key] = mk;
+    S.eConf[key] = true;
+    wSet(S.examId, key, { v: val, got: mk.got, max: mk.max, cov: mk.cov, wc: mk.wc, shown: !!S.eShown[key] });
   }
-  function eWritten(si, ii, item, kind, maxM) {
+  function confirmAllWritten() {
+    var m = eModel(S.examId);
+    if (!m) return;
+    m.sections.forEach(function (s, si) {
+      if (s.t === "listen") s.items.forEach(function (it, ii) { eConfirmItem(eKey(si, ii), it, "listen", 1); });
+      else if (s.t === "passage") (s.open || []).forEach(function (it, ii) { eConfirmItem(eKey(si, "o" + ii), it, "open", 1); });
+      else if (s.t === "open" || s.t === "rewrite") s.items.forEach(function (it, ii) { eConfirmItem(eKey(si, ii), it, s.t === "rewrite" ? "rewrite" : "open", 1); });
+      else if (s.t === "dialogue") s.items.forEach(function (it, ii) { eConfirmItem(eKey(si, ii), it, "dialogue", 1); });
+      else if (s.t === "writing") eConfirmItem(eKey(si, 0), { model: s.model, why: s.why }, "writing", eWriteMark(m));
+    });
+  }
+
+  /* مربع إجابة مكتوبة: لابل عربي + بلايس هولدر إنجليزي + تأكيد بيقفل الصندوق */
+  function eWritten(si, ii, item, kind, maxM, opts) {
+    opts = opts || {};
     var k = eKey(si, ii);
     var v = S.eAns[k] || "";
-    var mk = S.eMark[k];
-    var html = '<textarea class="earea' + (kind === "writing" ? " tall" : " short") + '" data-ek="' + k + '"' + (mk ? " disabled" : "") + '>' + esc(v) + '</textarea>';
-    if (!mk) {
-      html += '<div class="eselfbtns"><button class="btn sm" data-act="esub" data-ek="' + k + '" data-kind="' + kind + '" data-max="' + maxM + '">صحح إجابتي ✓</button></div>';
+    var conf = !!S.eConf[k];
+    var shown = !!S.eShown[k];
+    var h = '<div class="eansbox">';
+    h += '<div class="eanslabel">اكتب إجابتك هنا:</div>';
+    if (opts.input) {
+      h += '<input class="einput eansinput' + (conf ? " locked" : "") + '" data-ek="' + k + '" value="' + esc(v) + '" placeholder="Write your answer here"' + (conf ? " readonly" : "") + '>';
     } else {
-      var cls = mk.got >= mk.max ? "ok" : (mk.got > 0 ? "part" : "no");
-      var lbl = mk.got >= mk.max ? "✓ درجة كاملة" : (mk.got > 0 ? "نص الدرجة: " + arNum(mk.got) + " من " + arNum(mk.max) : "✗ مفيش درجة");
-      if (kind === "writing") lbl += " · " + arNum(mk.wc) + " كلمة";
-      html += '<div class="emarkline ' + cls + '">' + lbl + '</div>';
-      html += '<div class="emodel"><b>الإجابة النموذجية</b><span>' + esc(item.model || "") + '</span></div>';
-      if (item.why) html += '<div class="ewhy"><span>' + esc(item.why) + '</span></div>';
+      h += '<textarea class="earea ' + (kind === "writing" ? "tall" : "short") + (conf ? " locked" : "") + '" data-ek="' + k + '" placeholder="Write your answer here"' + (conf ? " readonly" : "") + '>' + esc(v) + '</textarea>';
     }
-    return html;
+    if (conf) {
+      var mk = S.eMark[k];
+      h += '<div class="elocked">🔒 إجابتك متأكدة ومحفوظة — مينفعش تعدلها</div>';
+      if (mk) {
+        var cls = mk.got >= mk.max ? "ok" : (mk.got > 0 ? "part" : "no");
+        var lbl = mk.got >= mk.max ? "✓ درجة كاملة" : (mk.got > 0 ? "نص الدرجة: " + arNum(mk.got) + " من " + arNum(mk.max) : "✗ مفيش درجة");
+        if (kind === "writing") lbl += " · " + arNum(mk.wc) + " كلمة";
+        h += '<div class="emarkline ' + cls + '">' + lbl + '</div>';
+      }
+      h += '<div class="emrow"><button class="btn ghost sm" data-act="eshow" data-ek="' + k + '">اعرض الإجابة النموذجية</button></div>';
+    } else {
+      h += '<div class="econfrow"><button class="btn sm" data-act="econfirm" data-ek="' + k + '" data-kind="' + kind + '" data-max="' + maxM + '">تأكيد الإجابة</button>' +
+        '<span class="ehint">اكتب إجابتك الأول، وبعد ما تأكدها مش هتقدر تعدلها.</span></div>' +
+        '<div class="eerr" data-err="' + k + '" style="display:none"></div>' +
+        '<div class="emrow"><button class="btn ghost sm" data-act="eshow" data-ek="' + k + '" disabled>اعرض الإجابة النموذجية</button>' +
+        '<span class="ehint">متاح بعد ما تكتب إجابتك وتأكدها.</span></div>';
+    }
+    if (shown && conf) {
+      h += '<div class="emodel"><b>الإجابة النموذجية</b><span>' + esc(item.model || (item.a && item.a.length ? item.a[0] : "")) + '</span></div>';
+      if (item.why) h += '<div class="ewhy"><span>' + esc(item.why) + '</span></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function eFill(si, ii, item, graded) {
+    return eWritten(si, ii, item, "listen", 1, { input: true });
   }
 
   function renderExam() {
@@ -1100,16 +1169,9 @@
           var who = ln[0], txt = ln[1];
           if (/\{\d+\}/.test(txt)) {
             var ii = di++;
-            var k = eKey(si, ii);
             var it = s.items[ii];
-            var mk = S.eMark[k];
             html += '<div class="dline"><span class="who">' + esc(who) + ':</span><div class="dtx">' +
-              '<input class="einput' + (mk ? (mk.got > 0 ? " ok" : " no") : "") + '" data-ek="' + k + '" value="' + esc(S.eAns[k] || "") + '" placeholder="اكتب الجملة"' + (mk ? " disabled" : "") + '>' +
-              (mk
-                ? '<div class="emarkline ' + (mk.got > 0 ? "ok" : "no") + '">' + (mk.got > 0 ? "✓ درجة كاملة" : "✗ مفيش درجة") + '</div>' +
-                  '<div class="emodel"><b>الإجابة النموذجية</b><span>' + esc(it.model) + '</span></div>' +
-                  (it.why ? '<div class="ewhy"><span>' + esc(it.why) + '</span></div>' : '')
-                : '<div class="eselfbtns"><button class="btn sm" data-act="esub" data-ek="' + k + '" data-kind="dialogue" data-max="1">صحح إجابتي ✓</button></div>') +
+              eWritten(si, ii, it, "dialogue", 1) +
               '</div></div>';
           } else {
             html += '<div class="dline"><span class="who">' + esc(who) + ':</span><div class="dtx">' + esc(txt) + '</div></div>';
@@ -1216,6 +1278,7 @@
   function gradeExam() {
     S.eGraded = true;
     stopTimer();
+    confirmAllWritten();
     var m = eModel(S.examId);
     var sc = eScore(m);
     var prev = S.eBest[m.id];
@@ -1319,20 +1382,32 @@
       render();
       return;
     }
-    if (act === "esub") {
+    if (act === "econfirm") {
       var sk = el.getAttribute("data-ek");
+      var val = (S.eAns[sk] || "").trim();
+      if (!val) {
+        var errEl = document.querySelector('[data-err="' + sk + '"]');
+        if (errEl) { errEl.textContent = "اكتب إجابتك الأول قبل ما تأكدها."; errEl.style.display = "block"; }
+        var bx = document.querySelector('[data-ek="' + sk + '"]');
+        if (bx && bx.focus) bx.focus();
+        return;
+      }
+      if (S.eConf[sk]) return;
       var kind = el.getAttribute("data-kind") || "open";
       var maxM = parseInt(el.getAttribute("data-max") || "1", 10);
-      var mm2 = eModel(S.examId);
-      if (!mm2) return;
-      var item2 = null;
-      mm2.sections.forEach(function (sec, si) {
-        if (sec.t === "writing" && sk === si + ":0") item2 = { model: sec.model, why: sec.why };
-        if (sec.items) sec.items.forEach(function (it, ii) { if (sk === si + ":" + ii) item2 = it; });
-        if (sec.open) sec.open.forEach(function (it, ii) { if (sk === si + ":o" + ii) item2 = it; });
-      });
+      var item2 = eItemByKey(sk);
       if (!item2) return;
-      S.eMark[sk] = scoreWritten(item2, S.eAns[sk] || "", kind, maxM);
+      S.eAns[sk] = val;
+      eConfirmItem(sk, item2, kind, maxM);
+      render();
+      return;
+    }
+    if (act === "eshow") {
+      var sk2 = el.getAttribute("data-ek");
+      if (!S.eConf[sk2]) return;
+      S.eShown[sk2] = true;
+      var rec2 = wRec(S.examId, sk2);
+      if (rec2) { rec2.shown = true; wSet(S.examId, sk2, rec2); }
       render();
       return;
     }

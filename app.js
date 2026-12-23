@@ -1052,12 +1052,12 @@
         if (kind === "writing") lbl += " · " + arNum(mk.wc) + " كلمة";
         h += '<div class="emarkline ' + cls + '">' + lbl + '</div>';
       }
-      h += '<div class="emrow"><button class="btn ghost sm" data-act="eshow" data-ek="' + k + '">اعرض الإجابة النموذجية</button></div>';
+      h += '<div class="emrow"><button class="btn ghost sm" data-act="eshow" data-ek="' + k + '">شوف الإجابة</button></div>';
     } else {
       h += '<div class="econfrow"><button class="btn sm" data-act="econfirm" data-ek="' + k + '" data-kind="' + kind + '" data-max="' + maxM + '">تأكيد الإجابة</button>' +
         '<span class="ehint">اكتب إجابتك الأول، وبعد ما تأكدها مش هتقدر تعدلها.</span></div>' +
         '<div class="eerr" data-err="' + k + '" style="display:none"></div>' +
-        '<div class="emrow"><button class="btn ghost sm" data-act="eshow" data-ek="' + k + '" disabled>اعرض الإجابة النموذجية</button>' +
+        '<div class="emrow"><button class="btn ghost sm" data-act="eshow" data-ek="' + k + '" disabled>شوف الإجابة</button>' +
         '<span class="ehint">متاح بعد ما تكتب إجابتك وتأكدها.</span></div>';
     }
     if (shown && conf) {

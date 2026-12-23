@@ -1070,6 +1070,11 @@
   function eFill(si, ii, item, graded) {
     return eWritten(si, ii, item, "listen", 1, { input: true });
   }
+  function eWhy(item, graded) {
+    if (!graded) return "";
+    var ans = item.a && item.a.length ? item.a[0] : (item.model || "");
+    return '<div class="ewhy"><b>الإجابة: ' + esc(ans) + '</b>' + (item.why ? '<span>' + esc(item.why) + '</span>' : "") + '</div>';
+  }
 
   function renderExam() {
     var m = eModel(S.examId);

@@ -975,7 +975,7 @@
     var savedW = W[id] || {};
     Object.keys(savedW).forEach(function (wk) {
       var wr = savedW[wk];
-      S.eAns[wk] = wr.v || "";
+      S.eAns[wk] = (wr.v === undefined || wr.v === null) ? "" : wr.v;
       S.eMark[wk] = { got: wr.got || 0, max: wr.max || 1, cov: wr.cov || 0, wc: wr.wc || 0 };
       S.eConf[wk] = true;
       S.eShown[wk] = !!wr.shown;
@@ -1125,7 +1125,8 @@
               else if (picked) { cls += " no"; mk = "✕"; }
               else cls += " dim";
             } else if (picked) { cls += " picked"; }
-            html += '<button class="' + cls + '" data-act="emcq" data-ek="' + eKey(si, ii) + '" data-i="' + oi + '"' + (graded ? " disabled" : "") + '>' +
+            var done1 = graded || (S.eAns[eKey(si, ii)] !== undefined && S.eAns[eKey(si, ii)] !== "");
+            html += '<button class="' + cls + '" data-act="emcq" data-ek="' + eKey(si, ii) + '" data-i="' + oi + '"' + (done1 ? " disabled" : "") + '>' +
               '<span class="lt">' + letters[oi] + '</span><span class="ov">' + esc(opt) + '</span><span class="mk">' + mk + '</span></button>';
           });
           html += '</div>' + eWhy(it, graded) + '</div>';
@@ -1164,7 +1165,8 @@
               else if (picked) { cls += " no"; mk = "✕"; }
               else cls += " dim";
             } else if (picked) { cls += " picked"; }
-            html += '<button class="' + cls + '" data-act="emcq" data-ek="' + key + '" data-i="' + oi + '"' + (graded ? " disabled" : "") + '>' +
+            var done2 = graded || (S.eAns[key] !== undefined && S.eAns[key] !== "");
+            html += '<button class="' + cls + '" data-act="emcq" data-ek="' + key + '" data-i="' + oi + '"' + (done2 ? " disabled" : "") + '>' +
               '<span class="lt">' + letters[oi] + '</span><span class="ov">' + esc(opt) + '</span><span class="mk">' + mk + '</span></button>';
           });
           html += '</div>' + eWhy(it, graded) + '</div>';
@@ -1397,7 +1399,12 @@
     if (act === "egrade") { gradeExam(); return; }
     if (act === "emcq") {
       if (S.eGraded) return;
-      S.eAns[el.getAttribute("data-ek")] = parseInt(el.getAttribute("data-i"), 10);
+      var ek2 = el.getAttribute("data-ek");
+      var prev = S.eAns[ek2];
+      if (prev !== undefined && prev !== null && prev !== "") return;
+      var oi2 = parseInt(el.getAttribute("data-i"), 10);
+      S.eAns[ek2] = oi2;
+      wSet(S.examId, ek2, { v: oi2, got: 0, max: 1, cov: 0, wc: 0 });
       render();
       return;
     }

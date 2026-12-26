@@ -372,6 +372,7 @@ body {
 .opt.no { background: #fdeaea; border-color: #f0b4b4; color: #b42318; }
 .opt.no .lt { background: #b42318; color: #fff; }
 .opt.dim { opacity: .55; }
+.opt:disabled { cursor: default; }
 .opt[disabled] { cursor: default; }
 
 .reason { margin-top: 12px; border-radius: 14px; padding: 11px 13px; font-size: 13px; line-height: 1.7; }

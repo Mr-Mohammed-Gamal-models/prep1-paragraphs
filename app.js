@@ -583,6 +583,12 @@
       '<span class="stat">' + arNum(seen) + ' سؤال حليته</span></div></div>';
 
     html += '<div class="seclist">';
+    html += '<a class="seccard" href="exam-night.html" style="text-decoration:none">' +
+      '<span class="sicon">🌙</span>' +
+      '<span class="stx"><span class="sar">مراجعة ليلة الامتحان — Exam Night</span>' +
+      '<span class="sen">Night-before revision</span>' +
+      '<span class="smeta">' + arNum(185) + ' سؤال · ' + arNum(7) + ' أقسام · تصحيح فوري وشرح لكل سؤال</span></span>' +
+      '<span class="arrow">‹</span></a>';
     html += '<button class="seccard" data-act="sec-choose">' +
       '<span class="sicon">📝</span>' +
       '<span class="stx"><span class="sar">اختيار من متعدد — Choose</span>' +

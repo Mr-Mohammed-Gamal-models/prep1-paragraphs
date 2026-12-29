@@ -163,6 +163,10 @@ gtag('config', 'G-FC5S812PK8');
     n = n.replace(/[^a-z0-9' ]/g, " ");
     return n.replace(/\s+/g, " ").trim();
   }
+/* مقارنة عادلة: علامات الترقيم والمسافات وحالة الحروف مش بتأثر على الدرجة */
+function sqz(s){return String(s==null?"":s).toLowerCase().replace(/[\u2019\u2018\u201c\u201d`\u00b4]/g,"").replace(/[^0-9a-z\u0600-\u06FF]+/g,"")}
+function sqzEq(a,b){var x=sqz(a);return !!x&&x===sqz(b)}
+function pairToks(a){var o=a.slice();for(var i=0;i<a.length-1;i++)o.push(a[i]+a[i+1]);return o}
   function words(t) { var n = norm(t); return n ? n.split(" ") : []; }
   function content(t) {
     var all = words(t), c = all.filter(function (w) { return STOP.indexOf(w) < 0; });
@@ -260,8 +264,8 @@ gtag('config', 'G-FC5S812PK8');
         ITEMS.push({ id: id, kind: "gap", sec: sec.ar, secId: sec.id, a: u.ans[bi][0], why: u.ans[bi][1], label: u.unit + " — فراغ " + (bi + 1) });
         TOTAL++;
         var v = ST.gap[id] || "";
-        var cls = "gapin" + (v ? (norm(v) === norm(u.ans[bi][0]) ? " ok" : " no") : "");
-        if (v) MARKS[id] = norm(v) === norm(u.ans[bi][0]) ? 1 : 0;
+        var cls = "gapin" + (v ? ((norm(v) === norm(u.ans[bi][0]) || sqzEq(v, u.ans[bi][0])) ? " ok" : " no") : "");
+        if (v) MARKS[id] = (norm(v) === norm(u.ans[bi][0]) || sqzEq(v, u.ans[bi][0])) ? 1 : 0;
         html += '<input class="' + cls + '" data-gap="' + id + '" data-a="' + esc(u.ans[bi][0]) + '" value="' + esc(v) + '" placeholder="…" autocomplete="off" spellcheck="false">';
       } else { html += esc(p); }
     });
@@ -325,7 +329,7 @@ gtag('config', 'G-FC5S812PK8');
       ITEMS.push({ id: id, kind: "dlg", sec: sec.ar, secId: sec.id, a: ln.a, why: ln.why, parent: did, label: u.unit + " — حوار " + (di + 1) + " فراغ " + ln.b });
       TOTAL++;
       var v = ST.dlg[id] || "";
-      var ok = norm(v) && norm(v).indexOf(norm(ln.a)) > -1;
+      var ok = norm(v) && (norm(v).indexOf(norm(ln.a)) > -1 || sqz(v).indexOf(sqz(ln.a)) > -1);
       if (locked) MARKS[id] = (ok || self) ? 1 : 0;
       var extra = "";
       if (locked && revealed) {
@@ -439,7 +443,7 @@ gtag('config', 'G-FC5S812PK8');
     if (t.hasAttribute && t.hasAttribute("data-gap")) {
       var id = t.getAttribute("data-gap"), a = t.getAttribute("data-a"), bid = id.split("_")[0];
       ST.gap[id] = t.value; save();
-      var ok = norm(t.value) === norm(a);
+      var ok = norm(t.value) === norm(a) || sqzEq(t.value, a);
       t.classList.remove("ok", "no");
       if (t.value.trim()) { t.classList.add(ok ? "ok" : "no"); MARKS[id] = ok ? 1 : 0; }
       else { delete MARKS[id]; }

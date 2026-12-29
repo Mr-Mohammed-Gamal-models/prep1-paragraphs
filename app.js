@@ -820,6 +820,10 @@
       .replace(/[.,!?;:"'’‘“”()\[\]\/_]/g, " ")
       .replace(/\s+/g, " ").trim();
   }
+/* مقارنة عادلة: علامات الترقيم والمسافات وحالة الحروف مش بتأثر على الدرجة */
+function sqz(s){return String(s==null?"":s).toLowerCase().replace(/[\u2019\u2018\u201c\u201d`\u00b4]/g,"").replace(/[^0-9a-z\u0600-\u06FF]+/g,"")}
+function sqzEq(a,b){var x=sqz(a);return !!x&&x===sqz(b)}
+function pairToks(a){var o=a.slice();for(var i=0;i<a.length-1;i++)o.push(a[i]+a[i+1]);return o}
   /* الإجابة المطلوبة تُقبل لو موجودة ككلمة جوه اللي الطالب كتبه */
   function normForms(s) {
     var a = norm(s);
@@ -830,6 +834,7 @@
     var list = item.a || [];
     var vs = normForms(val);
     for (var i = 0; i < list.length; i++) {
+      if (sqzEq(val, list[i])) return true;
       var ws = normForms(list[i]);
       for (var j = 0; j < ws.length; j++) {
         var w = ws[j];
@@ -879,14 +884,19 @@
     return prev[n];
   }
   function coverage(model, val) {
-    var keys = contentKeys(model), ans = wordsOf(val).map(stemW);
+    var keys = contentKeys(model), ans = pairToks(wordsOf(val).map(stemW));
     if (!keys.length) return 1;
-    var hit = 0;
-    keys.forEach(function (k) {
+    var hits = keys.map(function (k) {
       for (var i = 0; i < ans.length; i++) {
-        if (ans[i] === k || (k.length > 4 && Math.abs(ans[i].length - k.length) <= 1 && lev(ans[i], k) <= 1)) { hit++; return; }
+        if (ans[i] === k || (k.length > 4 && Math.abs(ans[i].length - k.length) <= 1 && lev(ans[i], k) <= 1)) return true;
       }
+      return false;
     });
+    /* كلمة واحدة في النموذج اتكتبت كلمتين عند الطالب، أو العكس */
+    for (var j = 0; j < keys.length - 1; j++) {
+      if (!hits[j] && !hits[j + 1] && ans.indexOf(keys[j] + keys[j + 1]) > -1) { hits[j] = true; hits[j + 1] = true; }
+    }
+    var hit = hits.filter(function (x) { return x; }).length;
     return hit / keys.length;
   }
   function scoreWritten(item, val, kind, maxM) {
@@ -900,6 +910,7 @@
       if (wc > 200) got = Math.max(0, got - 1);
       return { got: Math.min(got, maxM), max: maxM, cov: cov, wc: wc };
     }
+    if (sqzEq(val, item.model || "")) return { got: maxM, max: maxM, cov: 1, wc: wc };
     if (wc < 2) return { got: 0, max: maxM, cov: cov, wc: wc };
     var need = (kind === "rewrite" || kind === "dialogue") ? 0.7 : 0.35;
     if (kind === "rewrite" || kind === "dialogue") { if (wc < 3) return { got: 0, max: maxM, cov: cov, wc: wc }; }
@@ -983,6 +994,7 @@
       var wr = savedW[wk];
       S.eAns[wk] = (wr.v === undefined || wr.v === null) ? "" : wr.v;
       S.eMark[wk] = { got: wr.got || 0, max: wr.max || 1, cov: wr.cov || 0, wc: wr.wc || 0 };
+      S.eSelf[wk] = wr.self === 1 || wr.self === true;
       S.eConf[wk] = true;
       S.eShown[wk] = !!wr.shown;
     });
@@ -1035,7 +1047,7 @@
     else mk = scoreWritten(item, val, kind, maxM);
     S.eMark[key] = mk;
     S.eConf[key] = true;
-    wSet(S.examId, key, { v: val, got: mk.got, max: mk.max, cov: mk.cov, wc: mk.wc, shown: !!S.eShown[key] });
+    wSet(S.examId, key, { v: val, got: mk.got, max: mk.max, cov: mk.cov, wc: mk.wc, shown: !!S.eShown[key], self: S.eSelf[key] ? 1 : 0 });
   }
   function confirmAllWritten() {
     var m = eModel(S.examId);
@@ -1049,6 +1061,12 @@
     });
   }
 
+  /* زرار الطالب: إجابتي صح — احسبهالي */
+  function eSelfRow(k) {
+    return '<div class="emrow" style="background:#fffdf5;border:1.5px dashed #e0b83c;border-radius:12px;padding:8px 10px">' +
+      '<button class="btn gold sm" data-act="eself" data-ek="' + k + '">إجابتي صح — احسبهالي</button>' +
+      '<span class="ehint">قارن إجابتك بالإجابة النموذجية. لو شايفها صح اضغط الزرار وهتتحسبلك.</span></div>';
+  }
   /* مربع إجابة مكتوبة: لابل عربي + بلايس هولدر إنجليزي + تأكيد بيقفل الصندوق */
   function eWritten(si, ii, item, kind, maxM, opts) {
     opts = opts || {};
@@ -1083,6 +1101,9 @@
     if (shown && conf) {
       h += '<div class="emodel"><b>الإجابة النموذجية</b><span>' + esc(item.model || (item.a && item.a.length ? item.a[0] : "")) + '</span></div>';
       if (item.why) h += '<div class="ewhy"><span>' + esc(item.why) + '</span></div>';
+      var mkS = S.eMark[k];
+      if (S.eSelf[k] === true) h += '<div class="emarkline ok">✓ محسوبة صح بتقييمك — إنت اللي قارنت إجابتك بالنموذج</div>';
+      else if (mkS && mkS.got < mkS.max) h += eSelfRow(k);
     }
     h += '</div>';
     return h;
@@ -1154,7 +1175,10 @@
         html += '</div>';
         if (graded) {
           s.items.forEach(function (it, ii) {
+            var bk = eKey(si, ii);
             html += '<div class="ewhy"><b>' + arNum(ii + 1) + ". " + esc(it.a[0]) + '</b><span>' + esc(it.why) + '</span></div>';
+            if (S.eSelf[bk] === true) html += '<div class="emarkline ok">✓ محسوبة صح بتقييمك</div>';
+            else if (!eOk(it, S.eAns[bk])) html += eSelfRow(bk);
           });
         }
       } else if (s.t === "passage") {
@@ -1225,26 +1249,25 @@
     m.sections.forEach(function (s, si) {
       function add(item, key, self) {
         total++;
-        if (self) { if (S.eSelf[key] === true) got++; }
-        else if (eOk(item, S.eAns[key])) got++;
+        if (S.eSelf[key] === true || eOk(item, S.eAns[key])) got++;
       }
       if (s.t === "mcq") {
         s.items.forEach(function (it, ii) { total++; if (S.eAns[eKey(si, ii)] === it.a) got++; });
       } else if (s.t === "listen") {
         s.items.forEach(function (it, ii) { add(it, eKey(si, ii), false); });
       } else if (s.t === "rewrite" || s.t === "open") {
-        s.items.forEach(function (it, ii) { total++; var mk2 = S.eMark[eKey(si, ii)]; if (mk2) got += mk2.got; });
+        s.items.forEach(function (it, ii) { total++; var mk2 = S.eMark[eKey(si, ii)]; if (mk2) got += (S.eSelf[eKey(si, ii)] === true ? mk2.max : mk2.got); });
       } else if (s.t === "box") {
         s.items.forEach(function (it, ii) { add(it, eKey(si, ii), false); });
       } else if (s.t === "passage") {
         (s.mcq || []).forEach(function (it, ii) { total++; if (S.eAns[eKey(si, "m" + ii)] === it.a) got++; });
-        (s.open || []).forEach(function (it, ii) { total++; var mk3 = S.eMark[eKey(si, "o" + ii)]; if (mk3) got += mk3.got; });
+        (s.open || []).forEach(function (it, ii) { total++; var mk3 = S.eMark[eKey(si, "o" + ii)]; if (mk3) got += (S.eSelf[eKey(si, "o" + ii)] === true ? mk3.max : mk3.got); });
       } else if (s.t === "dialogue") {
-        s.items.forEach(function (it, ii) { total++; var mk4 = S.eMark[eKey(si, ii)]; if (mk4) got += mk4.got; });
+        s.items.forEach(function (it, ii) { total++; var mk4 = S.eMark[eKey(si, ii)]; if (mk4) got += (S.eSelf[eKey(si, ii)] === true ? mk4.max : mk4.got); });
       } else if (s.t === "writing") {
         total += eWriteMark(m);
         var mkw = S.eMark[eKey(si, 0)];
-        if (mkw) got += mkw.got;
+        if (mkw) got += (S.eSelf[eKey(si, 0)] === true ? mkw.max : mkw.got);
       }
     });
     return { got: got, total: total };
@@ -1431,6 +1454,17 @@
       if (!item2) return;
       S.eAns[sk] = val;
       eConfirmItem(sk, item2, kind, maxM);
+      render();
+      return;
+    }
+    if (act === "eself") {
+      var sk3 = el.getAttribute("data-ek");
+      S.eSelf[sk3] = true;
+      var rec3 = wRec(S.examId, sk3) || { v: S.eAns[sk3] || "" };
+      if (S.eMark[sk3]) { S.eMark[sk3].got = S.eMark[sk3].max; rec3.got = S.eMark[sk3].max; rec3.max = S.eMark[sk3].max; }
+      else { rec3.got = 1; rec3.max = 1; }
+      rec3.self = 1;
+      wSet(S.examId, sk3, rec3);
       render();
       return;
     }
